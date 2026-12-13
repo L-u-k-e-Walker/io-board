@@ -1,104 +1,197 @@
-# 16x 4-20 mA In / 8x 24 V Out I/O Board - rev A
+# Pico Industrial I/O: 16 × 4-20 mA in, 8 × 24 V out
 
-Status: routed, DRC-clean, ready to order. The MacroFab package is in `fab/`.
-Board 196 x 132 mm, 4 layers, 1.6 mm. Signals and power are on F.Cu/B.Cu, In1 is a solid GND
-plane and In2 a solid +24 V plane.
+**Industrial sensors and valves, controlled from a Python script on your laptop.**
 
-## Ordering from MacroFab
-Upload:
-- `fab/io_board_gerbers.zip`: Gerber X2 for 4 copper layers, mask, paste, silk and outline, plus Excellon drills (mm, PTH and NPTH separate)
-- `fab/io_board.XYRS`: placement in mils, origin at the board's bottom-left corner
-- `fab/io_board_BOM.csv`
+This board connects a Raspberry Pi Pico to 16 standard 4-20 mA sensors and 8 switched 24 V loads.
+It powers and protects the sensor loops, reads them with 16-bit ADCs, and switches solenoid valves,
+relays, pumps and lamps at up to 2 A each. A single USB cable connects it to a PC, so you can run a
+process rig, test bench or lab experiment without a PLC.
 
-Board settings: 4 layers, 1.6 mm FR-4, 1 oz copper on all four layers. Ask for 1 oz inner
-copper because In2 carries the output current. Lead-free HASL works; ENIG gives flatter pads for
-the 0.5 mm-pitch ADS1115s.
+<p align="center">
+  <img src="docs/img/board_iso.png" alt="3D render of the assembled board" width="900">
+</p>
 
-Smallest features (all within MacroFab's standard 5 mil trace/space):
-
-| Feature | Value |
+| | |
 |---|---|
-| Track | 0.25 mm |
-| Copper-to-copper gap | 0.20 mm (between ADS1115 pads) |
-| Via | 0.6 mm, 0.3 mm drill, 0.15 mm annular ring |
-| Copper to board edge | 0.3 mm or more |
+| **Inputs** | 16 × 4-20 mA, loop-powered by the board, so 2-wire transmitters connect directly |
+| **Resolution** | 16-bit: about 1 µA per count, 0.007 % of the 4-20 mA span |
+| **Protection** | 30 mA current limiter on both sides of every loop; shorts and miswiring are harmless |
+| **Outputs** | 8 × 24 V DC low-side switches, 2 A each (8 A total), with a flyback diode and LED on each |
+| **Controller** | Raspberry Pi Pico (RP2040) over USB; MicroPython, C/C++ or Arduino |
+| **Power** | one 24 V DC supply: 10 A fuse, surge clamp, reverse-polarity protection, on-board 5 V |
+| **Size** | 196 × 132 mm, 4 × M3 mounting holes, 5.08 mm screw terminals |
 
-Assembly: 195 placements (168 SMT, 27 THT), all on the top side.
+> **Status: rev A has been designed, routed and checked (DRC-clean, matches the schematic) but not
+> yet built.** The fabrication files are ready to order. Expect a rev B once the first boards have
+> been tested.
 
-Before ordering:
-- Check MacroFab stock for every MPN.
-- Tell MacroFab how to mount U2. The SC0915 Pico has no headers and the footprint is through-hole. Either solder the castellated edge to the pads or use 2x 1x20 headers or sockets, as the BOM note says.
-- J2-J25 are MKDSN 1,5 (1729128) on the MKDS 1,5 footprint. Pitch and pins are the same, but confirm the body outline: the input blocks sit 0.84 mm apart.
+---
 
-Already checked:
-- NSI45030AZT1G pinout. onsemi CASE 318E style 2 gives pin 1 = anode, pin 2/tab = cathode, pin 3 = NC, which matches the footprint. The tab copper is on the cathode net (LOOPn on the high side, SHn on the low side).
+## What it does
 
-## Spec
-- 16 loop-powered 4-20 mA inputs: 24 V -> 30 mA CCR -> LOOP+ ... SIG- -> 30 mA CCR -> 120R 0.1% shunt -> GND.
-  4x ADS1115 (0x48-0x4B), 0.48-2.40 V, ~1 uA/LSB. Shorted or miswired loops are held to ~30 mA.
-- 8 low-side 24 V outputs, 2 A each / 8 A total, AOD4184A + flyback diode + LED, 74HCT541 5 V gate drive.
-- Raspberry Pi Pico over USB to a PC. GP4/5 I2C, GP6-13 OUT1-8, GP14 OE_N (low = outputs enabled), GP15 status LED, GP16-19 ADC ALERT.
-- 24 V in: 10 A fuse, SMCJ28A TVS (reverse polarity blows the fuse), RECOM R-78C5.0-1.0 for 5 V.
+<p align="center">
+  <img src="docs/img/overview.svg" alt="Block diagram: transmitters, loop power, ADCs, Pico, PC, gate driver, MOSFETs, loads, power entry" width="900">
+</p>
 
-## Layout notes (rev A routing)
-- Placement is as delivered except C2, which overlapped the R-78C body. It moved 1.2 mm to (57.0, 57.8) mm.
-- **Power copper** is placed by script before autorouting and is locked (`tools/preroute.py`):
-  - **Outputs:** drain to terminal is 2.5 mm, drain to flyback diode 2.0 mm. Each source drops to the GND plane through a 1.0 mm track and 3 vias. Each flyback cathode reaches the +24 V plane through a 1.8 mm track and 2 vias.
-  - **Input:** VIN_RAW is 5 mm wide from J1 to F1. +24 V runs 3 mm wide to C1 and D1, with 9 vias (0.8 mm, 0.4 mm drill) into the +24 V plane.
-  - **ADS1115 ground pins:** each one drops to a via under its package, so the autorouter cannot neck the CHn_ADC traces between pins.
-- **Autorouting** used Freerouting 2.6.0 on F.Cu and B.Cu only, with no vias in or touching pads. It left 0 nets unrouted. The router necked two short runs at ADS1115 pins (CH1, CH12); `tools/fix_necks.py` re-routed them at the full 0.25 mm.
-- **GND pours** on F.Cu and B.Cu are stitched to In1 by 268 vias on a 7 mm grid. F.Cu has no copper between the Pico's pin rows, where the module's underside test pads sit.
-- **CCR heat spreading:** each NSI45030AZ tab has a copper zone, about 114 mm² on the high side and 76 mm² on the low side.
-  - The worst sustained fault is LOOP+ shorted to GND: 24 V x 30 mA = 0.72 W in the high-side CCR.
-  - The datasheet gives RθJA = 131 °C/W at 100 mm² of 1 oz copper, so Tj is about ambient + 95 °C.
-  - That is within the part's 954 mW rating (derate 7.6 mW/°C) up to about 55 °C ambient. The CCR's negative temperature coefficient also lowers the current as it heats.
-- **Silkscreen:**
-  - The back-side "- +" polarity text was not mirrored, so "-" sat over LOOP+. It is now mirrored, and every input terminal also has "+"/"-" on the front.
-  - The references were re-placed at 0.8 mm; all of them found a clean spot.
-- **Custom DRC rules** are in `io_board.kicad_dru`:
-  - Terminal-block courtyards may overlap, because the bodies are 0.84 mm apart by design.
-  - U1's through-hole pins may connect with a single thermal spoke on F.Cu.
-- **Library-footprint checks are off.** The board keeps its own footprint copies. Their copper matches the KiCad 10 libraries except in three places, none of which matters for the build:
-  - MKDS pin 1 has a square corner instead of a rounded one.
-  - The DPAK paste openings are the same but described as numbered sub-pads.
-  - The MSOP-10 lands are 1.4 x 0.3 mm at ±2.2 mm, close to TI's DGS land pattern.
-- **Schematic sync:** board net names and footprint library IDs now match the schematic (`/GND`, `Package_SO:...`), so "Update PCB from Schematic" finds nothing to change. Before renaming, every pin was checked to be on the same net on both sides (535 pins, 120 nets).
+**Measuring:**
+1. Each input powers a 2-wire transmitter from the 24 V rail.
+2. The transmitter sets the loop current: 4 mA at 0 % of its range, 20 mA at 100 %.
+3. The current returns through a 0.1 % precision 120 Ω resistor, so 4-20 mA becomes 0.48-2.40 V.
+4. Four ADS1115 ADCs digitise those voltages, and the Pico reads them over I²C.
 
-## Verification (KiCad 10.0.9)
-- **DRC** (zones refilled, all severities): 0 violations, 0 unconnected, 0 schematic-parity issues (`fab/io_board_drc.rpt`).
-- **Gerbers and drills** were re-read with an independent parser (gerbonara):
-  - All 11 layers and both drill files were identified.
-  - PTH: 0.3 mm x445, 0.4 mm x53, 1.0 mm x43, 1.3 mm x50. NPTH: 4 at 3.2 mm.
-- **XYRS** is identical to the delivered file except C2 Y (2874.02 -> 2921.26 mil).
-- **BOM:** every line matches the board (refs, values, MPN, footprint).
-- **Reproducibility:** rebuilding from the placed board and the committed Freerouting session gives identical tracks, vias, placement and silkscreen.
+**Switching:**
+1. The Pico drives eight gate-driver channels.
+2. Each channel turns on a MOSFET that connects its load to ground.
+3. The load is connected between +24 V and the output terminal, so it switches on.
 
-## Files
-- `io_board.kicad_pro` / `.kicad_sch` / `.kicad_pcb`: the design; open the `.kicad_pro` in KiCad 10.
-- `fab/`: the MacroFab upload files, plus the DRC report, IPC-D-356 netlist, KiCad position file, drill maps, assembly and copper PDFs, and the schematic PDF.
-- `routing/io_board_placed.kicad_pcb`: the delivered placement, which is the input to the scripted flow.
-- `routing/io_board.dsn`, `routing/io_board.ses`, `routing/freerouting.log`: the Freerouting job, its result and its log.
-- `tools/`: the scripts below.
+All outputs stay off at power-up, and until the firmware sets an enable line.
 
-## Rebuilding
-Requirements:
-- KiCad 10. The scripts import `pcbnew`, so run them with `/usr/bin/python3`, not the conda Python.
-- For a fresh autoroute only: Freerouting CLI 2.6.0 at `~/opt/freerouting-cli/`.
-- For `tools/render.py` only: the conda env `iob` (`environment.yml`).
+## Who it's for
 
-Commands:
-```
-REUSE_SES=1 tools/build.sh   # rebuild everything from the committed routing, ~20 s
-tools/build.sh               # same, with a fresh Freerouting run (several minutes; results vary per run)
-```
-`build.sh` overwrites `io_board.kicad_pcb` and `fab/`. If you edit the board by hand in KiCad, run only
-`/usr/bin/python3 tools/fab_outputs.py`. It refuses to write the package unless DRC is clean.
+- **Lab and pilot-scale rigs:** read pressure transducers, mass-flow meters, level and temperature transmitters, and sequence solenoid valves. Examples are gas-handling and adsorption/PSA test rigs, reactors and environmental chambers.
+- **Test benches:** cycle valves or actuators and log the sensor response.
+- **Teaching labs and makerspaces:** a safe, low-voltage way to work with real industrial signals.
+- **Anyone choosing between a PLC with analog cards or a DAQ box plus a relay board** who would rather control everything from Python.
 
-| Script | Does |
+Not suitable for: mains voltage, safety functions or hazardous areas, 4-wire (self-powered)
+transmitters without modification, or setups that need galvanic isolation (see [Good to know](#good-to-know)).
+
+## Wiring it up
+
+<p align="center">
+  <img src="docs/img/wiring.svg" alt="Wiring diagram: transmitters to the input terminals, valve and relay to the output terminals, 24 V supply, USB to a PC" width="900">
+</p>
+
+| Terminal | Left screw | Right screw | Connect |
+|---|---|---|---|
+| **CH1-CH16** (top edge) | **+** LOOP+ | **−** SIG− | 2-wire transmitter: its + to **+**, its − to **−** |
+| **OUT1-OUT8** (bottom edge) | **+24V** | **SW** | 24 V DC load between the two screws |
+| **24V IN** (bottom right) | **+24V** | **GND** | 24 V DC supply, rated for the total load plus 1 A |
+| **USB** (Pico, left edge) | | | PC |
+
+The board supplies the loop power, so don't add a separate loop supply.
+
+Every output has a flyback diode, so inductive loads such as valves and relays connect directly.
+
+<p align="center">
+  <img src="docs/img/board_top.png" alt="Top view of the board" width="800">
+</p>
+
+## How each channel works
+
+<p align="center">
+  <img src="docs/img/input_channel.svg" alt="Simplified schematic of one 4-20 mA input channel" width="850">
+</p>
+
+There is a 30 mA current limiter on each side of the loop. If a field wire shorts to 0 V or to
++24 V, or a transmitter is wired backwards, the current still cannot exceed 30 mA. Nothing burns
+and the channel simply reads out of range. A 1 kΩ / 10 nF filter and a clamp protect the ADC input.
+
+<p align="center">
+  <img src="docs/img/output_channel.svg" alt="Simplified schematic of one 24 V output channel" width="850">
+</p>
+
+A 74HCT541 buffer lifts the Pico's 3.3 V logic to 5 V to drive the MOSFET gate hard. A 100 kΩ
+pull-down keeps each MOSFET off whenever the buffer is disabled. The buffer is disabled at
+power-up, and enabled when GP14 is pulled low.
+
+The full schematic is [fab/io_board_schematic.pdf](fab/io_board_schematic.pdf).
+
+## Programming it
+
+| Pico pin | Function |
 |---|---|
-| `setup_rules.py` | net classes and design rules into `io_board.kicad_pro` |
-| `route.sh` | `preroute.py` -> Freerouting -> `import_ses.py` -> `fix_necks.py` -> `check_board.py` |
-| `postroute.py` | CCR tab copper, GND pours and stitching, silkscreen fixes, reference placement |
-| `sync_schematic.py` | gives the board the schematic's net and footprint names (checks connectivity first) |
-| `fab_outputs.py` | DRC gate, Gerbers, drills, XYRS, BOM check, IPC-D-356, PDFs, zip |
-| `render.py` | PNG previews of board layers |
+| GP4 / GP5 | I²C SDA / SCL to the ADCs (4.7 kΩ pull-ups on board) |
+| GP6 … GP13 | OUT1 … OUT8 (high = on) |
+| GP14 | output enable, **active low**; pulled high so outputs start off |
+| GP15 | status LED |
+| GP16 … GP19 | ALERT/READY from ADC 1 … 4 (optional) |
+
+| Inputs | ADC | I²C address | ADC input |
+|---|---|---|---|
+| CH1-CH4 | U3 | 0x48 | AIN0-AIN3 |
+| CH5-CH8 | U4 | 0x49 | AIN0-AIN3 |
+| CH9-CH12 | U5 | 0x4A | AIN0-AIN3 |
+| CH13-CH16 | U6 | 0x4B | AIN0-AIN3 |
+
+**Converting a reading:** with the ADC set to ±4.096 V, one count is 125 µV. Across the 120 Ω
+shunt that is 1.0417 µA.
+```
+mA    = raw × 0.0010417
+value = low + (mA − 4) / 16 × (high − low)       # scale to the transmitter's range
+```
+Readings below about 3.8 mA or above about 20.5 mA usually mean a broken wire or a faulty sensor (NAMUR NE43).
+
+A minimal MicroPython example. It follows the schematic but has not been run on hardware yet:
+
+```python
+from machine import Pin, I2C
+import time
+
+i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400_000)
+outputs = [Pin(gp, Pin.OUT, value=0) for gp in range(6, 14)]   # OUT1..OUT8, start off
+enable_n = Pin(14, Pin.OUT, value=1)                            # high = outputs disabled
+
+def read_ma(ch):
+    """Loop current of input ch (1-16) in mA."""
+    addr, ain = 0x48 + (ch - 1) // 4, (ch - 1) % 4
+    # single-shot, AINx vs GND, ±4.096 V range, 128 samples/s, comparator off
+    cfg = 0x8000 | (4 + ain) << 12 | 1 << 9 | 1 << 8 | 4 << 5 | 3
+    i2c.writeto_mem(addr, 1, cfg.to_bytes(2, "big"))
+    time.sleep_ms(9)
+    raw = int.from_bytes(i2c.readfrom_mem(addr, 0, 2), "big")
+    if raw & 0x8000:
+        raw -= 1 << 16
+    return raw * 4.096 / 32768 / 120 * 1000
+
+enable_n.value(0)       # outputs live
+outputs[0].value(1)     # OUT1 on: e.g. open a valve
+print([round(read_ma(ch), 3) for ch in range(1, 17)])
+```
+
+The Pico appears on the PC as a USB serial port. Print readings as lines and read them with
+`pyserial`, or drive the board interactively with `mpremote`.
+
+The four ADCs convert in parallel. Each one runs at 8-860 samples per second, shared across its
+four inputs, so slower data rates give quieter readings.
+
+## Get one
+
+**Assembled, from MacroFab** (all parts on the top side, 195 placements). Upload these three files and accept the quote:
+- [fab/io_board_gerbers.zip](fab/io_board_gerbers.zip): board fabrication files (Gerber X2 and drills)
+- [fab/io_board.XYRS](fab/io_board.XYRS): part placement
+- [fab/io_board_BOM.csv](fab/io_board_BOM.csv): parts list
+
+Board options: 4 layers, 1.6 mm FR-4, **1 oz copper on all layers** (the inner +24 V plane carries the output current).
+
+Before you order:
+- check MacroFab stock for every part number
+- decide how to mount the Pico: solder the castellated module straight onto its pads, or use 2 × 20-pin headers or sockets
+- confirm the MKDSN terminal-block bodies fit side by side (they sit 0.84 mm apart)
+
+**Bare boards, assembled yourself.** Any 4-layer PCB fab accepts the same Gerber zip. The
+smallest parts are 0603 passives and the ADCs' 0.5 mm-pitch MSOP-10, which are fine with solder
+paste and a hot-air station or reflow oven.
+
+**Make it yours.** Everything is KiCad 10 and scripted. Open `io_board.kicad_pro`, change what you
+need, then run `tools/fab_outputs.py`: it refuses to build the files unless the design checks
+pass. See [docs/design.md](docs/design.md).
+
+## Good to know
+
+- **Not isolated.** The USB ground, the 24 V supply's 0 V and every loop return are the same node. If the PC and the 24 V supply are earthed at different points, use a USB isolator.
+- **24 V DC only.** The surge clamp starts conducting around 31 V. A reversed supply is caught by the clamp and blows the 10 A fuse, which is replaceable.
+- **Outputs fail off.** They stay off at power-up, when the enable line is high, and when the Pico is reset or unprogrammed. Don't rely on this board for safety interlocks.
+- **Current limits:** 2 A per output and 8 A in total. Size the supply for your loads plus about 1 A.
+- **A shorted loop runs warm.** A sustained short puts about 0.7 W into that channel's current limiter. That is within its rating up to about 55 °C ambient, and the limiter reduces its own current as it heats.
+
+## Repository
+
+| Path | What |
+|---|---|
+| `io_board.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | the KiCad 10 design |
+| `fab/` | ready-to-order files, DRC report, schematic, assembly and copper PDFs |
+| `docs/design.md` | layout decisions, verification, how to rebuild everything |
+| `docs/img/` | the pictures on this page (`tools/render_3d.py`, `tools/diagrams.py`) |
+| `tools/` | the scripted routing and fabrication-output flow |
+| `routing/` | input placement and the Freerouting job and result |
