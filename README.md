@@ -74,6 +74,10 @@ transmitters without modification, or setups that need galvanic isolation (see [
 
 The board supplies the loop power, so don't add a separate loop supply.
 
+**Thermocouples and RTDs** connect through a 2-wire temperature transmitter, which turns the
+sensor into a 4-20 mA loop. [docs/thermocouples.md](docs/thermocouples.md) lists suitable
+isolated models, and covers wiring, configuration and accuracy.
+
 Every output has a flyback diode, so inductive loads such as valves and relays connect directly.
 
 <p align="center">
@@ -234,6 +238,7 @@ pass. See [docs/design.md](docs/design.md).
 | `fab/` | ready-to-order files, DRC report, schematic, assembly and copper PDFs |
 | `manufacturing/` | how to get boards made: the files explained, vendors, checklists, bring-up |
 | `docs/design.md` | layout decisions, verification, how to rebuild everything |
+| `docs/thermocouples.md` | reading thermocouples and RTDs through 2-wire transmitters |
 | `docs/img/` | the pictures on this page (`tools/render_3d.py`, `tools/diagrams.py`, `tools/schematic.py`) |
 | `tools/` | the scripted routing and fabrication-output flow |
 | `routing/` | input placement and the Freerouting job and result |
