@@ -1,0 +1,20 @@
+# Windows download metadata copied into WSL
+*:Zone.Identifier
+*Zone.Identifier
+
+# KiCad backups, locks and caches
+*-backups/
+*.lck
+\#auto_saved_files#
+_autosave-*
+fp-info-cache
+*.kicad_prl
+~*.kicad_*
+*.bak
+
+# Freerouting / Specctra intermediates
+*.dsn
+*.ses
+*.rules
+freerouting.log
+routing/work/
