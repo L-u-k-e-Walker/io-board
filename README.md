@@ -25,6 +25,9 @@ process rig, test bench or lab experiment without a PLC.
 > yet built.** The fabrication files are ready to order. Expect a rev B once the first boards have
 > been tested.
 
+**Jump to:** [What it does](#what-it-does) · [Wiring](#wiring-it-up) · [Full schematic](#full-schematic) ·
+[Programming](#programming-it) · [Get one](#get-one) · [Good to know](#good-to-know)
+
 ---
 
 ## What it does
@@ -95,7 +98,36 @@ A 74HCT541 buffer lifts the Pico's 3.3 V logic to 5 V to drive the MOSFET gate h
 pull-down keeps each MOSFET off whenever the buffer is disabled. The buffer is disabled at
 power-up, and enabled when GP14 is pulled low.
 
-The full schematic is [fab/io_board_schematic.pdf](fab/io_board_schematic.pdf).
+## Full schematic
+
+The whole circuit on three sheets, every part and every wire. Click a sheet to open it full
+size. Labels with the same name, such as `SDA` or `+24V`, are connected across sheets.
+
+**Sheet 1: power entry, 5 V regulator and the Pico.** This sheet shows the fuse and surge clamp,
+the 5 V regulator and the Pico's VSYS feed. It also shows every Pico pin and what it connects
+to, the I²C and enable pull-ups, and the LEDs.
+
+<p align="center">
+  <a href="docs/img/schematic_1_power_mcu.svg"><img src="docs/img/schematic_1_power_mcu.svg" alt="Schematic sheet 1: power entry, regulator and Raspberry Pi Pico" width="900"></a>
+</p>
+
+**Sheet 2: all sixteen inputs, wired into the four ADCs.**
+
+<p align="center">
+  <a href="docs/img/schematic_2_inputs.svg"><img src="docs/img/schematic_2_inputs.svg" alt="Schematic sheet 2: sixteen 4-20 mA input channels and four ADS1115 ADCs" width="900"></a>
+</p>
+
+**Sheet 3: the gate buffer and all eight outputs.**
+
+<p align="center">
+  <a href="docs/img/schematic_3_outputs.svg"><img src="docs/img/schematic_3_outputs.svg" alt="Schematic sheet 3: 74HCT541 gate buffer and eight MOSFET output channels" width="900"></a>
+</p>
+
+These sheets are generated from the KiCad schematic by `tools/schematic.py`. The generator
+checks every drawn connection against the schematic's netlist (535 pins on 195 parts) and
+refuses to write the sheets if any differ. The KiCad schematic itself is in
+[fab/io_board_schematic.pdf](fab/io_board_schematic.pdf). It joins every part with net labels
+rather than wires, which is accurate but harder to follow.
 
 ## Programming it
 
@@ -157,10 +189,16 @@ four inputs, so slower data rates give quieter readings.
 
 ## Get one
 
-**Assembled, from MacroFab** (all parts on the top side, 195 placements). Upload these three files and accept the quote:
+**New to ordering boards?** [manufacturing/](manufacturing) explains the whole process:
+- what each file is for
+- what MacroFab, JLCPCB, PCBWay and OSH Park each need
+- a checklist for before you order
+- a step-by-step bring-up for when the boards arrive
+
+**Assembled, from MacroFab** (all parts on the top side, 195 placements). Upload these files and accept the quote:
 - [fab/io_board_gerbers.zip](fab/io_board_gerbers.zip): board fabrication files (Gerber X2 and drills)
-- [fab/io_board.XYRS](fab/io_board.XYRS): part placement
-- [fab/io_board_BOM.csv](fab/io_board_BOM.csv): parts list
+- [fab/io_board.XYRS](fab/io_board.XYRS): part placement, with each part's MPN, in MacroFab's format
+- [fab/io_board_BOM.csv](fab/io_board_BOM.csv): parts list, if the platform asks for one separately
 
 Board options: 4 layers, 1.6 mm FR-4, **1 oz copper on all layers** (the inner +24 V plane carries the output current).
 
@@ -168,6 +206,9 @@ Before you order:
 - check MacroFab stock for every part number
 - decide how to mount the Pico: solder the castellated module straight onto its pads, or use 2 × 20-pin headers or sockets
 - confirm the MKDSN terminal-block bodies fit side by side (they sit 0.84 mm apart)
+
+**Other assemblers** (JLCPCB, PCBWay and others) work from the same Gerbers, the BOM and
+[fab/io_board_pos.csv](fab/io_board_pos.csv). See [manufacturing/vendors.md](manufacturing/vendors.md).
 
 **Bare boards, assembled yourself.** Any 4-layer PCB fab accepts the same Gerber zip. The
 smallest parts are 0603 passives and the ADCs' 0.5 mm-pitch MSOP-10, which are fine with solder
@@ -191,7 +232,19 @@ pass. See [docs/design.md](docs/design.md).
 |---|---|
 | `io_board.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | the KiCad 10 design |
 | `fab/` | ready-to-order files, DRC report, schematic, assembly and copper PDFs |
+| `manufacturing/` | how to get boards made: the files explained, vendors, checklists, bring-up |
 | `docs/design.md` | layout decisions, verification, how to rebuild everything |
-| `docs/img/` | the pictures on this page (`tools/render_3d.py`, `tools/diagrams.py`) |
+| `docs/img/` | the pictures on this page (`tools/render_3d.py`, `tools/diagrams.py`, `tools/schematic.py`) |
 | `tools/` | the scripted routing and fabrication-output flow |
 | `routing/` | input placement and the Freerouting job and result |
+| `LICENSE` | MIT |
+
+## License
+
+MIT; see [LICENSE](LICENSE). You may build, modify and sell boards made from this design,
+including closed derivatives, as long as copies of these files keep the copyright and license
+notice. The design comes with no warranty: it is your job to check it is fit for your use.
+
+Footprints taken from the KiCad libraries stay under KiCad's library license, CC-BY-SA 4.0.
+That license includes an exception that lets designs and generated files that use them carry
+any license.
