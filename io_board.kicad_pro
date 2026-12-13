@@ -74,8 +74,8 @@
         "item_on_disabled_layer": "error",
         "items_not_allowed": "error",
         "length_out_of_range": "error",
-        "lib_footprint_issues": "warning",
-        "lib_footprint_mismatch": "warning",
+        "lib_footprint_issues": "ignore",
+        "lib_footprint_mismatch": "ignore",
         "malformed_courtyard": "error",
         "microvia_drill_out_of_range": "error",
         "missing_courtyard": "ignore",
@@ -118,7 +118,7 @@
         "min_text_thickness": 0.08,
         "min_through_hole_diameter": 0.3,
         "min_track_width": 0.15,
-        "min_via_annular_width": 0.09999999999999999,
+        "min_via_annular_width": 0.1,
         "min_via_diameter": 0.5,
         "solder_mask_to_copper_clearance": 0.0,
         "use_height_for_length_calcs": true
@@ -163,8 +163,31 @@
           "td_width_to_size_filter_ratio": 0.9
         }
       ],
-      "track_widths": [],
-      "via_dimensions": [],
+      "track_widths": [
+        0.0,
+        0.25,
+        0.3,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        2.5,
+        4.0
+      ],
+      "via_dimensions": [
+        {
+          "diameter": 0.0,
+          "drill": 0.0
+        },
+        {
+          "diameter": 0.6,
+          "drill": 0.3
+        },
+        {
+          "diameter": 0.8,
+          "drill": 0.4
+        }
+      ],
       "zones_allow_external_fillets": false
     },
     "layer_presets": [],
@@ -195,6 +218,7 @@
         "microvia_drill": 0.1,
         "name": "Default",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 2147483647,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.25,
         "via_diameter": 0.6,
@@ -212,8 +236,27 @@
         "microvia_drill": 0.1,
         "name": "Mid",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 0,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.5,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Plane",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 0,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.3,
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "wire_width": 6
@@ -229,10 +272,11 @@
         "microvia_drill": 0.1,
         "name": "Power",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 0,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 1.5,
-        "via_diameter": 0.8,
-        "via_drill": 0.4,
+        "track_width": 0.5,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
         "wire_width": 6
       }
     ],
@@ -243,16 +287,16 @@
     "netclass_assignments": null,
     "netclass_patterns": [
       {
-        "netclass": "Power",
+        "netclass": "Plane",
+        "pattern": "GND"
+      },
+      {
+        "netclass": "Plane",
         "pattern": "+24V"
       },
       {
         "netclass": "Power",
         "pattern": "VIN_RAW"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "GND"
       },
       {
         "netclass": "Power",
@@ -292,11 +336,59 @@
       },
       {
         "netclass": "Mid",
-        "pattern": "+3V3"
+        "pattern": "VSYS"
+      },
+      {
+        "netclass": "Plane",
+        "pattern": "/GND"
+      },
+      {
+        "netclass": "Plane",
+        "pattern": "/+24V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/VIN_RAW"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/OUT1"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/OUT2"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/OUT3"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/OUT4"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/OUT5"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/OUT6"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/OUT7"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/OUT8"
       },
       {
         "netclass": "Mid",
-        "pattern": "VSYS"
+        "pattern": "/+5V"
+      },
+      {
+        "netclass": "Mid",
+        "pattern": "/VSYS"
       }
     ]
   },

@@ -1,0 +1,15 @@
+(version 1)
+
+# Phoenix MKDS 1,5/2-5,08 blocks (J1..J25) sit at 11 mm pitch: the 10.16 mm bodies are
+# 0.84 mm apart, but KiCad's courtyard (body + 0.5 mm) makes neighbours overlap by 0.16 mm.
+# Allow courtyard contact between terminal blocks only; every other pair keeps the default.
+(rule "terminal blocks may abut"
+  (condition "A.Reference == 'J*' && B.Reference == 'J*'")
+  (constraint courtyard_clearance (min -0.5mm)))
+
+# U1 (R-78C SIP3, 2.54 mm pitch): the neighbouring pins leave room for only one F.Cu spoke on
+# the GND pin. The same pin also lands on the In1 GND plane and the B.Cu pour, so one F.Cu spoke
+# is enough there.
+(rule "U1 pins: one F.Cu spoke is enough"
+  (condition "A.memberOfFootprint('U1')")
+  (constraint min_resolved_spokes 1))

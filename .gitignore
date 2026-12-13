@@ -12,9 +12,18 @@ fp-info-cache
 ~*.kicad_*
 *.bak
 
-# Freerouting / Specctra intermediates
-*.dsn
-*.ses
+# Freerouting: routing/io_board.dsn, .ses and freerouting.log (the shipped run) are kept
 *.rules
-freerouting.log
 routing/work/
+routing/freerouting_run*.log
+
+# Intermediate boards (rebuild with REUSE_SES=1 tools/build.sh) and their copied rules files
+routing/io_board_prerouted.*
+routing/io_board_routed.*
+routing/io_board_post.*
+routing/*.kicad_pro
+routing/*.kicad_dru
+
+# Python
+__pycache__/
+*.pyc
