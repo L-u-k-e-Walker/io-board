@@ -15,7 +15,7 @@ Writes into fab/:
   io_board_pos.csv             KiCad position file (mm), for reference
   io_board_BOM.csv             checked against the board (refs, values, MPN, footprint)
   io_board.ipc                 IPC-D-356 netlist for bare-board electrical test
-  io_board_assembly_top.pdf    silkscreen + fab layer, for the assembler
+  io_board_assembly_top.pdf    fab layer: part outlines, numbered pads, references
   io_board_copper.pdf          one page per copper layer, for review
 """
 import collections
@@ -177,10 +177,12 @@ def other_outputs():
     cli("pcb", "export", "pos", "-o", FAB / "io_board_pos.csv", "--format", "csv", "--units", "mm",
         "--side", "both", BOARD)
     cli("pcb", "export", "ipcd356", "-o", FAB / "io_board.ipc", BOARD)
+    # --scale 0 fits the board to the sheet; no frame, its title block would cover a corner.
     cli("pcb", "export", "pdf", "--mode-single", "-o", FAB / "io_board_assembly_top.pdf",
-        "-l", "F.Silkscreen,F.Fab,Edge.Cuts", "--include-border-title", BOARD)
+        "-l", "F.Fab,Edge.Cuts", "--sketch-pads-on-fab-layers", "--exclude-value",
+        "--black-and-white", "--scale", "0", BOARD)
     cli("pcb", "export", "pdf", "--mode-multipage", "-o", FAB / "io_board_copper.pdf",
-        "-l", "F.Cu,In1.Cu,In2.Cu,B.Cu", "--cl", "Edge.Cuts", "--include-border-title", BOARD)
+        "-l", "F.Cu,In1.Cu,In2.Cu,B.Cu", "--cl", "Edge.Cuts", "--scale", "0", BOARD)
     print("pos, IPC-D-356, assembly and copper PDFs written")
 
 

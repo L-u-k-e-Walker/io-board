@@ -16,6 +16,7 @@ pin on the same net as in the schematic, one board net per schematic net). Then 
   - sets each footprint's library ID to the one its symbol names (the footprint name must
     already match; the copper is not touched)
   - marks footprints with no symbol (mounting holes, fiducials) as board-only
+  - copies the title, date and revision from the schematic's title block
 """
 import collections
 import pathlib
@@ -68,6 +69,20 @@ def schematic_netlist():
         f = kids(c, "footprint")
         fps[kids(c, "ref")[0][1]] = f[0][1] if f else ""
     return pins, fps
+
+
+def schematic_title_block():
+    """(title, date, rev) from the schematic's title block."""
+    text = SCH.read_text()
+    start = text.index("(title_block")
+    depth = 0
+    for i in range(start, len(text)):
+        depth += {"(": 1, ")": -1}.get(text[i], 0)
+        if depth == 0:
+            break
+    tb = sexpr(text[start:i + 1])
+    get = lambda key: (kids(tb, key) or [[key, ""]])[0][1]
+    return get("title"), get("date"), get("rev")
 
 
 def net_map(b, pins):
@@ -128,6 +143,13 @@ def main(src=ROOT / "routing" / "io_board_post.kicad_pcb", dst=ROOT / "io_board.
         if fp.GetFPID().GetUniStringLibId() != want:
             fp.SetFPID(pcbnew.LIB_ID(lib, name))
             relinked += 1
+
+    title, date, rev = schematic_title_block()
+    tb = b.GetTitleBlock()
+    tb.SetTitle(title)
+    tb.SetDate(date)
+    tb.SetRevision(rev)
+    b.SetTitleBlock(tb)
 
     ku.fill_zones(b)
     ku.save(b, dst)
