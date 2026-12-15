@@ -36,6 +36,13 @@ def save(board, path):
     pcbnew.SaveBoard(str(path), board, True)
 
 
+def remove(board, item):
+    """Take an item off the board without freeing it. Python owns an item after Remove(), and
+    freeing it can leave pcbnew with dangling internal pointers (crashes later on)."""
+    board.Remove(item)
+    item.thisown = False
+
+
 def P(x, y):
     return pcbnew.VECTOR2I(mm(x), mm(y))
 

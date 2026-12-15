@@ -17,7 +17,7 @@ file. Everything else helps people check the job.
 | `io_board-PTH-drl_map.pdf`, `io_board-NPTH-drl_map.pdf` | optional: drill reference | people |
 | `io_board_copper.pdf` | optional: layer reference | people |
 | `io_board_schematic.pdf` | optional: DFM questions | the vendor's engineer |
-| `io_board_drc.rpt`, `io_board_drc.json` | your own records | you |
+| `io_board_erc.rpt`, `io_board_drc.rpt`, `io_board_drc.json` | your own records | you |
 
 ## Gerber files: the board itself
 
@@ -29,8 +29,8 @@ file per layer:
 | File | Layer | What it controls |
 |---|---|---|
 | `io_board-F_Cu.gtl` | top copper | tracks and pads on the top side |
-| `io_board-In1_Cu.g1` | inner layer 1 | the solid GND plane |
-| `io_board-In2_Cu.g2` | inner layer 2 | the +24 V power plane |
+| `io_board-In1_Cu.g1` | inner layer 1 | the GND plane, with a separate island for the isolated ground |
+| `io_board-In2_Cu.g2` | inner layer 2 | the +24 V power plane, with a separate island for the isolated 3.3 V |
 | `io_board-B_Cu.gbl` | bottom copper | tracks and ground pour underneath |
 | `io_board-F_Mask.gts`, `-B_Mask.gbs` | solder mask | where the green coating is **removed** (over pads) |
 | `io_board-F_Silkscreen.gto`, `-B_Silkscreen.gbo` | silkscreen | the printed labels |
@@ -51,10 +51,10 @@ What goes wrong:
 
 ```
 Designator,Quantity,Value,Manufacturer,MPN,Footprint,Description
-R2 R3,2,4.7k,Yageo,RC0603FR-074K7L,R_0603_1608Metric,...
+R511 R512,2,4.7k,Yageo,RC0603FR-074K7L,R_0603_1608Metric,...
 ```
 
-- **Designator:** the parts' names on the board (R2, R3, ...). They must match the placement file exactly.
+- **Designator:** the parts' names on the board (R511, R512, ...). They must match the placement file exactly.
 - **MPN:** the manufacturer part number. This is the field that matters: the assembler buys exactly this part, or asks you to approve a substitute.
 - **Value and Footprint** help the assembler spot mistakes, such as an MPN whose package doesn't match the pads.
 
@@ -70,7 +70,7 @@ It goes by several names: centroid, pick-and-place, CPL or XYRS. There are two h
 same data in different formats:
 
 - **`io_board.XYRS`:** MacroFab's tab-separated format, in mils (1/1000 inch). The origin is the bottom-left corner of the board. Columns: designator, X, Y, rotation, side (1 = top), type (1 = surface-mount, 2 = through-hole), part size, value, footprint, populate flag and MPN. It doubles as MacroFab's BOM.
-- **`io_board_pos.csv`:** KiCad's standard position file, in mm. Most other assemblers accept it, sometimes after renaming the column headers; see [vendors.md](vendors.md). It also lists the three fiducials (FID1-3): copper dots the machine's camera uses to line up the board.
+- **`io_board_pos.csv`:** KiCad's standard position file, in mm. Most other assemblers accept it, sometimes after renaming the column headers; see [vendors.md](vendors.md). It lists only the parts to place. The three fiducials (FID1-3), copper dots the machine's camera uses to line up the board, are in the Gerbers but not in either placement file, because nothing is placed on them.
 
 What goes wrong:
 - **Rotation conventions differ.** Different vendors and footprint libraries define 0° differently for some packages. Diodes, ICs and SOT-223 regulators can come out rotated or reversed. Always check the vendor's parts preview: every pin 1 dot, diode bar and polarity mark should land on its silkscreen marking.
@@ -83,7 +83,7 @@ What goes wrong:
 - **Drill maps** (`-drl_map.pdf`): each hole size as a symbol, with a table. They are for people, not machines.
 - **`io_board_copper.pdf`:** all four copper layers, one per page.
 - **`io_board_schematic.pdf`:** lets the vendor's engineer answer their own polarity and substitution questions.
-- **`io_board_drc.rpt`:** proof that design-rule checking passed when the files were made. Keep it with the order.
+- **`io_board_erc.rpt`, `io_board_drc.rpt`:** proof that the schematic's electrical rules check and the board's design-rule check passed when the files were made. Keep them with the order.
 
 ## Making these files for your own design
 

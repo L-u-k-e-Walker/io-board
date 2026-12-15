@@ -37,7 +37,7 @@ def main():
     for fp in b.GetFootprints():
         for m in fp.Models():
             m.m_Filename = resolve(m.m_Filename)
-        if fp.GetReference() == "U2" and len(fp.Models()) == 0:
+        if str(fp.GetFPID().GetLibItemName()).startswith("RPi_Pico") and len(fp.Models()) == 0:
             m = pcbnew.FP_3DMODEL()
             m.m_Filename = str(PICO)
             fp.Models().push_back(m)

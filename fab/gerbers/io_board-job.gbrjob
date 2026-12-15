@@ -5,17 +5,17 @@
       "Application": "Pcbnew",
       "Version": "10.0.9-10.0.9~ubuntu24.04.1"
     },
-    "CreationDate": "2026-12-13T15:07:10-05:00"
+    "CreationDate": "2026-12-14T19:57:58-05:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
       "Name": "io_board",
       "GUID": "696f5f62-6f61-4726-942e-6b696361645f",
-      "Revision": "A"
+      "Revision": "B"
     },
     "Size": {
-      "X": 196.1,
-      "Y": 132.1
+      "X": 236.1,
+      "Y": 150.1
     },
     "LayerNumber": 4,
     "BoardThickness": 1.6,
@@ -27,14 +27,14 @@
       "PadToPad": 0.2,
       "PadToTrack": 0.2,
       "TrackToTrack": 0.2,
-      "MinLineWidth": 0.25,
+      "MinLineWidth": 0.1874,
       "TrackToRegion": 0.3,
       "RegionToRegion": 0.3
     },
     {
       "Layers": "Inner",
-      "PadToPad": 0.2,
-      "PadToTrack": 0.2,
+      "PadToPad": 0.0,
+      "PadToTrack": 0.0,
       "TrackToTrack": 0.2,
       "TrackToRegion": 0.3,
       "RegionToRegion": 0.3

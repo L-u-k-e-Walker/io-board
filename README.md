@@ -1,46 +1,71 @@
-# Pico Industrial I/O: 16 × 4-20 mA in, 8 × 24 V out
+# Pico Industrial I/O, rev B: 4-20 mA, 0-10 V and thermocouple inputs, 24 V outputs
 
-**Industrial sensors and valves, controlled from a Python script on your laptop.**
+**Industrial sensors, thermocouples and valves, controlled from a Python script on your laptop.**
 
-This board connects a Raspberry Pi Pico to 16 standard 4-20 mA sensors and 8 switched 24 V loads.
-It powers and protects the sensor loops, reads them with 16-bit ADCs, and switches solenoid valves,
-relays, pumps and lamps at up to 2 A each. A single USB cable connects it to a PC, so you can run a
-process rig, test bench or lab experiment without a PLC.
+This board connects a Raspberry Pi Pico to 8 standard 4-20 mA transmitters, 8 powered 0-10 V
+sensors, 8 thermocouples and 8 switched 24 V loads. It powers and protects the sensors, reads
+them with 16-bit ADCs and isolated thermocouple converters, and switches solenoid valves, relays,
+pumps and heaters at up to 2 A each. One USB cable connects it to a PC, and the included tools
+read, log and switch from the command line or from Python. You can run a process rig, test bench
+or lab experiment without a PLC.
 
 <p align="center">
-  <img src="docs/img/board_iso.png" alt="3D render of the assembled board" width="900">
+  <img src="docs/img/board_iso.png" alt="3D render of the assembled rev B board" width="900">
 </p>
 
 | | |
 |---|---|
-| **Inputs** | 16 × 4-20 mA, loop-powered by the board, so 2-wire transmitters connect directly |
-| **Resolution** | 16-bit: about 1 µA per count, 0.007 % of the 4-20 mA span |
-| **Protection** | 30 mA current limiter on both sides of every loop; shorts and miswiring are harmless |
+| **4-20 mA inputs** | 8, loop-powered by the board, so 2-wire transmitters connect directly. 30 mA limit on both sides of every loop. 16-bit: about 1 µA per count |
+| **0-10 V inputs** | 8, with a 24 V sensor supply on each terminal (100 mA resettable fuse each). 20 kΩ input, about 0.5 mV per count; 24 V on the signal pin does no harm |
+| **Thermocouple inputs** | 8, any type (B, E, J, K, N, R, S, T), on a galvanically isolated section. MAX31856 converters with cold-junction compensation, open-circuit detection and ±45 V input protection |
 | **Outputs** | 8 × 24 V DC low-side switches, 2 A each (8 A total), with a flyback diode and LED on each |
-| **Controller** | Raspberry Pi Pico (RP2040) over USB; MicroPython, C/C++ or Arduino |
-| **Power** | one 24 V DC supply: 10 A fuse, surge clamp, reverse-polarity protection, on-board 5 V |
-| **Size** | 196 × 132 mm, 4 × M3 mounting holes, 5.08 mm screw terminals |
+| **Controller** | Raspberry Pi Pico (RP2040) over USB, all 26 GPIO in use. MicroPython firmware and PC tools included |
+| **Expansion** | Qwiic / STEMMA QT connector for more I²C devices |
+| **Power** | one 24 V DC supply: 10 A fuse, surge clamp, reverse-polarity protection, on-board 5 V and isolated 3.3 V |
+| **Size** | 236 × 150 mm, 4 layers, 4 × M3 mounting holes, 5.08 mm screw terminals |
+| **Channel counts** | set in one file, [`board.toml`](board.toml). The schematic, board, firmware pin map and pictures are all generated from it |
 
-> **Status: rev A has been designed, routed and checked (DRC-clean, matches the schematic) but not
-> yet built.** The fabrication files are ready to order. Expect a rev B once the first boards have
-> been tested.
+> **Status: rev B has been designed, routed and checked, but not yet built.** It is ERC- and
+> DRC-clean at every severity, and the board matches the schematic. The fabrication files are
+> ready to order. The firmware and PC tools pass their tests against a simulated board.
+> Rev A (16 × 4-20 mA in, 8 × 24 V out) is preserved under the [`rev-A` tag](https://github.com/L-u-k-e-Walker/io-board/tree/rev-A).
 
-**Jump to:** [What it does](#what-it-does) · [Wiring](#wiring-it-up) · [Full schematic](#full-schematic) ·
-[Programming](#programming-it) · [Get one](#get-one) · [Good to know](#good-to-know)
+**Jump to:** [What it does](#what-it-does) · [Wiring](#wiring-it-up) · [Board layout](#board-layout) ·
+[Full schematic](#full-schematic) · [Using it from a PC](#using-it-from-a-pc) ·
+[Changing the channel counts](#changing-the-channel-counts) · [Get one](#get-one) · [Good to know](#good-to-know)
 
 ---
+
+## What's new in rev B
+
+- **0-10 V inputs** with a 24 V sensor supply on each 3-screw terminal (GND, SIG, +24V), for 3-wire sensors.
+- **Thermocouple inputs**: 2 wires straight to the board, any type, on an isolated section with its own supply.
+- **All 26 Pico GPIO in use.** I²C moved to GP20/GP21 and SPI to GP2-GP4. The rev A status LED is gone; the Pico's own LED (GP25) is free for that.
+- **Channel counts in one config file.** Edit `board.toml` and the scripts regenerate everything.
+- **Firmware, PC tool and simulator:** read, log to CSV and switch outputs from a PC, even before you have a board.
+- **8 current inputs instead of 16** by default; the counts are yours to change.
 
 ## What it does
 
 <p align="center">
-  <img src="docs/img/overview.svg" alt="Block diagram: transmitters, loop power, ADCs, Pico, PC, gate driver, MOSFETs, loads, power entry" width="900">
+  <img src="docs/img/overview.svg" alt="Block diagram: transmitters, voltage sensors and thermocouples into ADCs and isolated converters, the Pico, a PC, the gate buffer, MOSFETs, loads and power entry" width="900">
 </p>
 
-**Measuring:**
+**4-20 mA (current) inputs:**
 1. Each input powers a 2-wire transmitter from the 24 V rail.
 2. The transmitter sets the loop current: 4 mA at 0 % of its range, 20 mA at 100 %.
 3. The current returns through a 0.1 % precision 120 Ω resistor, so 4-20 mA becomes 0.48-2.40 V.
-4. Four ADS1115 ADCs digitise those voltages, and the Pico reads them over I²C.
+4. Two ADS1115 ADCs digitise those voltages, and the Pico reads them over I²C.
+
+**0-10 V (voltage) inputs:**
+1. Each terminal supplies its sensor with 24 V through a 100 mA resettable fuse.
+2. A 0.1 % divider scales the sensor's 0-10 V output to 0-2.5 V.
+3. Two more ADS1115s digitise it.
+
+**Thermocouple inputs:**
+1. Each thermocouple connects straight to a MAX31856 converter.
+2. The converter measures the thermocouple voltage and its own temperature (the cold junction), and turns both into °C for the type you set.
+3. The converters sit on an isolated section of the board, with their own 3.3 V supply. Digital isolators carry the SPI bus across.
 
 **Switching:**
 1. The Pico drives eight gate-driver channels.
@@ -51,48 +76,87 @@ All outputs stay off at power-up, and until the firmware sets an enable line.
 
 ## Who it's for
 
-- **Lab and pilot-scale rigs:** read pressure transducers, mass-flow meters, level and temperature transmitters, and sequence solenoid valves. Examples are gas-handling and adsorption/PSA test rigs, reactors and environmental chambers.
-- **Test benches:** cycle valves or actuators and log the sensor response.
+- **Lab and pilot-scale rigs:** read bed and wall thermocouples, pressure transducers, mass-flow meters and humidity sensors, and sequence solenoid valves. Examples are adsorption/PSA test rigs, gas-handling manifolds, reactors and environmental chambers.
+- **Test benches:** cycle valves, heaters or actuators and log the response.
 - **Teaching labs and makerspaces:** a safe, low-voltage way to work with real industrial signals.
-- **Anyone choosing between a PLC with analog cards or a DAQ box plus a relay board** who would rather control everything from Python.
+- **Anyone choosing between a PLC with analog and thermocouple cards, or a DAQ box plus a relay board,** who would rather control everything from Python.
 
-Not suitable for: mains voltage, safety functions or hazardous areas, 4-wire (self-powered)
-transmitters without modification, or setups that need galvanic isolation (see [Good to know](#good-to-know)).
+Not suitable for: mains voltage, safety functions or hazardous areas, or 4-wire (self-powered)
+transmitters without modification. Only the thermocouple section is isolated (see [Good to know](#good-to-know)).
 
 ## Wiring it up
 
 <p align="center">
-  <img src="docs/img/wiring.svg" alt="Wiring diagram: transmitters to the input terminals, valve and relay to the output terminals, 24 V supply, USB to a PC" width="900">
+  <img src="docs/img/wiring.svg" alt="Wiring diagram, board to scale: a 2-wire transmitter, a 3-wire 0-10 V sensor, a thermocouple, a solenoid valve, the 24 V supply and USB to a PC" width="900">
 </p>
 
-| Terminal | Left screw | Right screw | Connect |
-|---|---|---|---|
-| **CH1-CH16** (top edge) | **+** LOOP+ | **−** SIG− | 2-wire transmitter: its + to **+**, its − to **−** |
-| **OUT1-OUT8** (bottom edge) | **+24V** | **SW** | 24 V DC load between the two screws |
-| **24V IN** (bottom right) | **+24V** | **GND** | 24 V DC supply, rated for the total load plus 1 A |
-| **USB** (Pico, left edge) | | | PC |
+| Terminal | Screws, left to right | Connect |
+|---|---|---|
+| **I1-I8** (top left) | **+** loop power out, **−** loop current in | 2-wire 4-20 mA transmitter: its + to **+**, its − to **−** |
+| **V1-V8** (top right) | **GND**, **SIG**, **+24V** | 3-wire 0-10 V sensor: supply to **+24V**, 0 V / common to **GND**, output to **SIG** |
+| **TC1-TC8** (bottom left, isolated) | **−**, **+** | thermocouple. In the US colour code the − leg is red; in the IEC code it is white |
+| **OUT1-OUT8** (bottom) | **+24V**, **SW** | 24 V DC load between the two screws |
+| **24V IN** (bottom right) | **+24V**, **GND** | 24 V DC supply, rated for the total load plus 1.5 A |
+| **USB** (Pico, left edge) | | PC |
+| **Qwiic** (right edge) | | optional I²C devices (3.3 V) |
 
-The board supplies the loop power, so don't add a separate loop supply.
+The board supplies the loop and sensor power, so don't add a separate supply for them.
 
-**Thermocouples and RTDs** connect through a 2-wire temperature transmitter, which turns the
-sensor into a 4-20 mA loop. [docs/thermocouples.md](docs/thermocouples.md) lists suitable
-isolated models, and covers wiring, configuration and accuracy.
-
-Every output has a flyback diode, so inductive loads such as valves and relays connect directly.
+Run the thermocouple wire, or matching thermocouple extension cable, all the way to the terminal.
+Copper wire in between adds an error. Every output has a flyback diode, so inductive loads such as
+valves and relays connect directly.
 
 <p align="center">
-  <img src="docs/img/board_top.png" alt="Top view of the board" width="800">
+  <img src="docs/img/board_top.png" alt="Overhead 3D render of the board" width="850">
 </p>
+
+## Board layout
+
+<p align="center">
+  <a href="docs/img/board_layout.png"><img src="docs/img/board_layout.png" alt="Board layout: top copper in red, bottom copper in blue, silkscreen and outline" width="900"></a>
+</p>
+
+Top copper is red, bottom copper blue (the ground pours on both are left out so the traces show).
+The board is laid out in four areas:
+
+- **Top left: 4-20 mA inputs.** Each column holds a terminal, two current limiters (SOT-223, with copper to spread their heat), the shunt, the filter and the clamp. The two ADCs sit below.
+- **Top right: 0-10 V inputs.** Each column holds a terminal, the polyfuse, the divider, the filter and the clamp, with the other two ADCs below.
+- **Bottom left: the isolated thermocouple section.** A 4.5 mm copper-free strip on every layer surrounds it, and design rules keep its copper 4 mm from everything else. Only the three isolators straddle the strip.
+- **Bottom right: the outputs and power entry.** The MOSFETs, flyback diodes and LEDs sit over the output terminals, the gate buffer above them, and the fuse, surge clamp and bulk capacitor by the 24 V input.
+
+The two inner layers are planes: ground on In1 and +24 V on In2, each split to give the isolated
+section its own ground and 3.3 V. Freerouting routed the signals, and scripts placed the power copper.
+[docs/design.md](docs/design.md) has the details.
 
 ## How each channel works
 
 <p align="center">
-  <img src="docs/img/input_channel.svg" alt="Simplified schematic of one 4-20 mA input channel" width="850">
+  <img src="docs/img/current_channel.svg" alt="Simplified schematic of one 4-20 mA input channel" width="850">
 </p>
 
 There is a 30 mA current limiter on each side of the loop. If a field wire shorts to 0 V or to
-+24 V, or a transmitter is wired backwards, the current still cannot exceed 30 mA. Nothing burns
++24 V, or a transmitter is wired backwards, the current still cannot exceed 30 mA. Nothing burns,
 and the channel simply reads out of range. A 1 kΩ / 10 nF filter and a clamp protect the ADC input.
+
+<p align="center">
+  <img src="docs/img/voltage_channel.svg" alt="Simplified schematic of one 0-10 V input channel with its sensor supply" width="850">
+</p>
+
+The divider loads the sensor with about 20 kΩ, which any 0-10 V output can drive. Readings are
+valid up to about 13 V. Above that the clamp holds the ADC input, and even 24 V wired to SIG
+does no harm. A shorted sensor supply trips its 100 mA resettable fuse; it resets once the
+short is removed.
+
+<p align="center">
+  <img src="docs/img/tc_channel.svg" alt="Simplified schematic of one thermocouple channel on the isolated section" width="850">
+</p>
+
+The MAX31856 measures the thermocouple's microvolts and its own die temperature, then applies
+cold-junction compensation and the linearisation for the type you set. The capacitors on each
+input (10 nF from each leg to the isolated ground, 100 nF across the pair) filter out
+radio-frequency noise. The ISOW7741 carries the SPI bus across the barrier and also powers the
+isolated side from its built-in DC-DC converter. Two ISO6740s carry the other seven chip
+selects. A green LED on the isolated side shows that its supply is up.
 
 <p align="center">
   <img src="docs/img/output_channel.svg" alt="Simplified schematic of one 24 V output channel" width="850">
@@ -104,92 +168,161 @@ power-up, and enabled when GP14 is pulled low.
 
 ## Full schematic
 
-The whole circuit on three sheets, every part and every wire. Click a sheet to open it full
-size. Labels with the same name, such as `SDA` or `+24V`, are connected across sheets.
+The whole circuit on six sheets, every part and every wire. Click a sheet to open it full size.
+Labels with the same name, such as `SDA` or `+24V`, are connected across sheets.
 
-**Sheet 1: power entry, 5 V regulator and the Pico.** This sheet shows the fuse and surge clamp,
-the 5 V regulator and the Pico's VSYS feed. It also shows every Pico pin and what it connects
-to, the I²C and enable pull-ups, and the LEDs.
+**Sheet 1: power entry, regulator, the Pico and I²C.** The fuse and surge clamp, the 5 V regulator, the Pico's VSYS feed, the I²C pull-ups and the Qwiic connector. It also shows every Pico pin and what it connects to.
 
 <p align="center">
-  <a href="docs/img/schematic_1_power_mcu.svg"><img src="docs/img/schematic_1_power_mcu.svg" alt="Schematic sheet 1: power entry, regulator and Raspberry Pi Pico" width="900"></a>
+  <a href="docs/img/schematic_1_power_mcu.svg"><img src="docs/img/schematic_1_power_mcu.svg" alt="Schematic sheet 1: power entry, regulator, Raspberry Pi Pico, I2C pull-ups and Qwiic connector" width="900"></a>
 </p>
 
-**Sheet 2: all sixteen inputs, wired into the four ADCs.**
+**Sheet 2: the 4-20 mA inputs and their two ADCs.**
 
 <p align="center">
-  <a href="docs/img/schematic_2_inputs.svg"><img src="docs/img/schematic_2_inputs.svg" alt="Schematic sheet 2: sixteen 4-20 mA input channels and four ADS1115 ADCs" width="900"></a>
+  <a href="docs/img/schematic_2_current.svg"><img src="docs/img/schematic_2_current.svg" alt="Schematic sheet 2: eight 4-20 mA input channels and two ADS1115 ADCs" width="900"></a>
 </p>
 
-**Sheet 3: the gate buffer and all eight outputs.**
+**Sheet 3: the 0-10 V inputs, their sensor supplies and their two ADCs.**
 
 <p align="center">
-  <a href="docs/img/schematic_3_outputs.svg"><img src="docs/img/schematic_3_outputs.svg" alt="Schematic sheet 3: 74HCT541 gate buffer and eight MOSFET output channels" width="900"></a>
+  <a href="docs/img/schematic_3_voltage.svg"><img src="docs/img/schematic_3_voltage.svg" alt="Schematic sheet 3: eight 0-10 V input channels, sensor supplies and two ADS1115 ADCs" width="900"></a>
 </p>
 
-These sheets are generated from the KiCad schematic by `tools/schematic.py`. The generator
-checks every drawn connection against the schematic's netlist (535 pins on 195 parts) and
-refuses to write the sheets if any differ. The KiCad schematic itself is in
-[fab/io_board_schematic.pdf](fab/io_board_schematic.pdf). It joins every part with net labels
-rather than wires, which is accurate but harder to follow.
+**Sheet 4: the isolation barrier.** The isolated DC-DC supply and its filters, the SPI isolator, the chip-select isolators and their pull-ups.
 
-## Programming it
+<p align="center">
+  <a href="docs/img/schematic_4_isolation.svg"><img src="docs/img/schematic_4_isolation.svg" alt="Schematic sheet 4: ISOW7741 isolated supply and SPI isolator, ISO6740 chip-select isolators" width="900"></a>
+</p>
+
+**Sheet 5: the eight thermocouple converters** (isolated side).
+
+<p align="center">
+  <a href="docs/img/schematic_5_thermocouples.svg"><img src="docs/img/schematic_5_thermocouples.svg" alt="Schematic sheet 5: eight MAX31856 thermocouple converters" width="900"></a>
+</p>
+
+**Sheet 6: the gate buffer and all eight outputs.**
+
+<p align="center">
+  <a href="docs/img/schematic_6_outputs.svg"><img src="docs/img/schematic_6_outputs.svg" alt="Schematic sheet 6: 74HCT541 gate buffer and eight MOSFET output channels" width="900"></a>
+</p>
+
+`tools/schematic.py` draws these sheets and checks every drawn connection against the KiCad
+schematic's netlist (845 pins on 282 parts). It refuses to write the sheets if any differ. The
+KiCad schematic itself is in [fab/io_board_schematic.pdf](fab/io_board_schematic.pdf). It joins
+every part with net labels rather than wires, which is accurate but harder to follow.
+
+## Using it from a PC
+
+The Pico runs the MicroPython firmware in [firmware/](firmware). The PC talks to it over USB with
+[host/iob.py](host/iob.py), which needs Python 3.8+ and `pyserial`.
+
+1. **Install the firmware:** put MicroPython on the Pico, then copy the four files:
+   ```sh
+   pip install mpremote pyserial
+   mpremote cp firmware/drivers.py firmware/ioboard.py firmware/pinmap.py firmware/main.py :
+   mpremote reset
+   ```
+2. **Read, log and switch:**
+   ```sh
+   python host/iob.py read                       # every input once
+   python host/iob.py watch                      # live table
+   python host/iob.py log run1.csv -i 1 -d 3600  # one CSV row a second for an hour
+   python host/iob.py tctype K                   # thermocouple type (per channel with --ch)
+   python host/iob.py out 3 on                   # OUT3 on
+   ```
+   `read` prints a table. This one comes from the simulator described below:
+   ```text
+   4-20 mA:
+     I1       4.000 mA
+     I2       6.000 mA
+     ...
+   0-10 V:
+     V1        0.500 V
+     ...
+   Thermocouple:
+     TC1        20.00 C   cold junction 24.75 C
+     ...
+   Outputs (enabled): 1:off 2:off 3:ON  4:off 5:off 6:off 7:off 8:off
+   ```
+3. **Or from your own Python:**
+   ```python
+   from iob import IOBoard
+   with IOBoard() as b:
+       r = b.read()               # {"I": [mA...], "V": [V...], "TC": [degC...], ...}
+       if r["TC"][0] > 80:
+           b.out(1, False)        # heater off
+       b.watchdog(5000)           # all outputs off if this script stops talking for 5 s
+   ```
+
+**No board yet?** `python host/sim.py` runs the same firmware on your PC against simulated ADCs and
+thermocouple converters, on a virtual serial port that `iob.py` can open. The test suite
+(`python -m unittest host/test_sim.py`) uses it to check every command end to end.
+
+[firmware/README.md](firmware/README.md) covers installing, the line protocol and calibration.
+[host/README.md](host/README.md) covers the PC tool, CSV logging and the Python API.
+
+## Programming it yourself
+
+You can also write your own firmware in MicroPython, C/C++ or Arduino. The pin map is generated
+from `board.toml` into [firmware/pinmap.py](firmware/pinmap.py):
 
 | Pico pin | Function |
 |---|---|
-| GP4 / GP5 | I²C SDA / SCL to the ADCs (4.7 kΩ pull-ups on board) |
+| GP2 / GP3 / GP4 | SPI0 SCK / MOSI / MISO to the thermocouple converters, through the isolators (SPI mode 1) |
+| GP5, GP0, GP1, GP15, GP16, GP17, GP18, GP19 | chip select for TC1 … TC8, active low, pulled high |
 | GP6 … GP13 | OUT1 … OUT8 (high = on) |
 | GP14 | output enable, **active low**; pulled high so outputs start off |
-| GP15 | status LED |
-| GP16 … GP19 | ALERT/READY from ADC 1 … 4 (optional) |
+| GP20 / GP21 | I²C0 SDA / SCL to the ADCs and the Qwiic connector (4.7 kΩ pull-ups) |
+| GP22, GP26, GP27, GP28 | ALERT/READY from ADC U501 … U504 (optional) |
 
-| Inputs | ADC | I²C address | ADC input |
+| Inputs | ADC | I²C address | ADC inputs |
 |---|---|---|---|
-| CH1-CH4 | U3 | 0x48 | AIN0-AIN3 |
-| CH5-CH8 | U4 | 0x49 | AIN0-AIN3 |
-| CH9-CH12 | U5 | 0x4A | AIN0-AIN3 |
-| CH13-CH16 | U6 | 0x4B | AIN0-AIN3 |
+| I1-I4 | U501 | 0x48 | AIN0-AIN3 |
+| I5-I8 | U502 | 0x49 | AIN0-AIN3 |
+| V1-V4 | U503 | 0x4A | AIN0-AIN3 |
+| V5-V8 | U504 | 0x4B | AIN0-AIN3 |
 
-**Converting a reading:** with the ADC set to ±4.096 V, one count is 125 µV. Across the 120 Ω
-shunt that is 1.0417 µA.
+**Converting a reading:** with the ADC set to ±4.096 V, one count is 125 µV.
 ```
-mA    = raw × 0.0010417
-value = low + (mA − 4) / 16 × (high − low)       # scale to the transmitter's range
+mA    = raw × 0.00104167                      # 125 µV across the 120 Ω shunt
+volts = raw × 0.00050075                      # 125 µV × (15 k + 4.99 k) / 4.99 k
+value = low + (mA − 4) / 16 × (high − low)    # scale a transmitter to its range
 ```
-Readings below about 3.8 mA or above about 20.5 mA usually mean a broken wire or a faulty sensor (NAMUR NE43).
-
-A minimal MicroPython example. It follows the schematic but has not been run on hardware yet:
-
-```python
-from machine import Pin, I2C
-import time
-
-i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400_000)
-outputs = [Pin(gp, Pin.OUT, value=0) for gp in range(6, 14)]   # OUT1..OUT8, start off
-enable_n = Pin(14, Pin.OUT, value=1)                            # high = outputs disabled
-
-def read_ma(ch):
-    """Loop current of input ch (1-16) in mA."""
-    addr, ain = 0x48 + (ch - 1) // 4, (ch - 1) % 4
-    # single-shot, AINx vs GND, ±4.096 V range, 128 samples/s, comparator off
-    cfg = 0x8000 | (4 + ain) << 12 | 1 << 9 | 1 << 8 | 4 << 5 | 3
-    i2c.writeto_mem(addr, 1, cfg.to_bytes(2, "big"))
-    time.sleep_ms(9)
-    raw = int.from_bytes(i2c.readfrom_mem(addr, 0, 2), "big")
-    if raw & 0x8000:
-        raw -= 1 << 16
-    return raw * 4.096 / 32768 / 120 * 1000
-
-enable_n.value(0)       # outputs live
-outputs[0].value(1)     # OUT1 on: e.g. open a valve
-print([round(read_ma(ch), 3) for ch in range(1, 17)])
-```
-
-The Pico appears on the PC as a USB serial port. Print readings as lines and read them with
-`pyserial`, or drive the board interactively with `mpremote`.
+Current readings below about 3.8 mA or above about 20.5 mA usually mean a broken wire or a
+faulty sensor (NAMUR NE43). The thermocouple converters report °C directly. Their registers are
+in the MAX31856 datasheet, and [firmware/drivers.py](firmware/drivers.py) has a short driver.
 
 The four ADCs convert in parallel. Each one runs at 8-860 samples per second, shared across its
 four inputs, so slower data rates give quieter readings.
+
+## Changing the channel counts
+
+Edit the four numbers in [`board.toml`](board.toml):
+
+```toml
+[channels]
+current = 8        # 4-20 mA loop inputs
+voltage = 8        # 0-10 V sensor inputs
+thermocouple = 8   # isolated MAX31856 inputs
+outputs = 8        # 24 V low-side switched outputs
+```
+
+Then run `tools/build.sh` (KiCad 10 and Freerouting; see [docs/design.md](docs/design.md)). It
+checks that the counts fit, then regenerates the GPIO map, the schematic, the placed board, the
+routing, the fab files and `firmware/pinmap.py`. `tools/images.sh` redraws the pictures on this
+page. The firmware and PC tools read the counts from the board, so they need no changes.
+
+The limits come from the Pico and the ADC addresses:
+- **ADCs:** each ADS1115 reads four channels of one kind, and there are four I²C addresses, so ⌈current / 4⌉ + ⌈voltage / 4⌉ ≤ 4.
+- **GPIO:** 2 for I²C, 3 for SPI (if there are thermocouples), one chip select per thermocouple, one per output, 1 output enable, and 1 ALERT line per ADC (optional; turn it off in `board.toml`). That must come to 26 or fewer.
+
+For example, 12 current inputs, 4 voltage inputs, 4 thermocouples and 4 outputs fit, and so does
+rev A's 16 current inputs with 8 outputs. The board grows or shrinks to fit the channels. Fifteen
+combinations, from 1 of each up to the full 8/8/8/8, generate an ERC-clean schematic and a
+cleanly placed board. Only 8/8/8/8 has been routed and fully checked so far. A new combination
+needs its own autoroute (about 45 minutes), and `fab_outputs.py` won't write the package unless
+ERC and DRC pass.
 
 ## Get one
 
@@ -199,7 +332,7 @@ four inputs, so slower data rates give quieter readings.
 - a checklist for before you order
 - a step-by-step bring-up for when the boards arrive
 
-**Assembled, from MacroFab** (all parts on the top side, 195 placements). Upload these files and accept the quote:
+**Assembled, from MacroFab** (all parts on the top side, 282 placements). Upload these files and accept the quote:
 - [fab/io_board_gerbers.zip](fab/io_board_gerbers.zip): board fabrication files (Gerber X2 and drills)
 - [fab/io_board.XYRS](fab/io_board.XYRS): part placement, with each part's MPN, in MacroFab's format
 - [fab/io_board_BOM.csv](fab/io_board_BOM.csv): parts list, if the platform asks for one separately
@@ -207,42 +340,50 @@ four inputs, so slower data rates give quieter readings.
 Board options: 4 layers, 1.6 mm FR-4, **1 oz copper on all layers** (the inner +24 V plane carries the output current).
 
 Before you order:
-- check MacroFab stock for every part number
+- check MacroFab stock for every part number, especially the MAX31856, ISOW7741 and ISO6740
 - decide how to mount the Pico: solder the castellated module straight onto its pads, or use 2 × 20-pin headers or sockets
-- confirm the MKDSN terminal-block bodies fit side by side (they sit 0.84 mm apart)
+- confirm the MKDSN terminal-block bodies fit side by side (0.84 mm apart for the 2-pin input blocks, 0.76 mm for the 3-pin ones)
 
 **Other assemblers** (JLCPCB, PCBWay and others) work from the same Gerbers, the BOM and
 [fab/io_board_pos.csv](fab/io_board_pos.csv). See [manufacturing/vendors.md](manufacturing/vendors.md).
 
-**Bare boards, assembled yourself.** Any 4-layer PCB fab accepts the same Gerber zip. The
-smallest parts are 0603 passives and the ADCs' 0.5 mm-pitch MSOP-10, which are fine with solder
-paste and a hot-air station or reflow oven.
-
-**Make it yours.** Everything is KiCad 10 and scripted. Open `io_board.kicad_pro`, change what you
-need, then run `tools/fab_outputs.py`: it refuses to build the files unless the design checks
-pass. See [docs/design.md](docs/design.md).
+**Bare boards, assembled yourself.** Any 4-layer PCB fab accepts the same Gerber zip. The smallest
+parts are 0402 capacitors and ferrite beads at the isolated supply, the ADCs' 0.5 mm-pitch
+MSOP-10 and the converters' 0.65 mm-pitch TSSOP-14. All are fine with solder paste and a hot-air
+station or reflow oven.
 
 ## Good to know
 
-- **Not isolated.** The USB ground, the 24 V supply's 0 V and every loop return are the same node. If the PC and the 24 V supply are earthed at different points, use a USB isolator.
+- **Only the thermocouples are isolated.** The isolated section breaks ground loops, so a thermocouple welded to a grounded pipe or touching a heater doesn't upset the other readings. The isolator chips are rated 5 kV rms, but the board's 4 mm barrier is functional isolation, not a safety barrier.
+- **The thermocouples share one isolated ground.** They are isolated from the rest of the board, not from each other. Several grounded-junction probes are fine if they touch the same metal. If they sit at different voltages, use insulated-junction probes.
+- **Everything else shares one ground.** The USB ground, the 24 V supply's 0 V and every 4-20 mA and 0-10 V return are the same node. If the PC and the 24 V supply are earthed at different points, use a USB isolator.
 - **24 V DC only.** The surge clamp starts conducting around 31 V. A reversed supply is caught by the clamp and blows the 10 A fuse, which is replaceable.
-- **Outputs fail off.** They stay off at power-up, when the enable line is high, and when the Pico is reset or unprogrammed. Don't rely on this board for safety interlocks.
-- **Current limits:** 2 A per output and 8 A in total. Size the supply for your loads plus about 1 A.
+- **Outputs fail off.** They stay off at power-up, when the enable line is high, and when the Pico is reset or unprogrammed. If a PC script switches outputs, set the firmware watchdog. Don't rely on this board for safety interlocks.
+- **Current limits:** 2 A per output and 8 A in total. Each 0-10 V sensor supply is fused at 100 mA. Size the 24 V supply for your loads plus about 1.5 A.
+- **Thermocouple accuracy** depends mostly on the thermocouple. The converter's cold junction is within ±0.7 °C from −20 to +85 °C, and its voltage measurement within ±0.15 %; standard type K wire alone is ±2.2 °C. Keep the board away from heat sources and draughts so the terminals and the converters stay at the same temperature. [docs/thermocouples.md](docs/thermocouples.md) has the details.
 - **A shorted loop runs warm.** A sustained short puts about 0.7 W into that channel's current limiter. That is within its rating up to about 55 °C ambient, and the limiter reduces its own current as it heats.
 
 ## Repository
 
 | Path | What |
 |---|---|
-| `io_board.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | the KiCad 10 design |
-| `fab/` | ready-to-order files, DRC report, schematic, assembly and copper PDFs |
+| `board.toml` | channel counts and options: the one file to edit |
+| `io_board.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | the KiCad 10 design (generated) |
+| `fab/` | ready-to-order files, ERC and DRC reports, schematic, assembly and copper PDFs |
+| `firmware/` | MicroPython firmware for the Pico |
+| `host/` | PC tool, Python API, simulator and its tests |
 | `manufacturing/` | how to get boards made: the files explained, vendors, checklists, bring-up |
-| `docs/design.md` | layout decisions, verification, how to rebuild everything |
-| `docs/thermocouples.md` | reading thermocouples and RTDs through 2-wire transmitters |
-| `docs/img/` | the pictures on this page (`tools/render_3d.py`, `tools/diagrams.py`, `tools/schematic.py`) |
-| `tools/` | the scripted routing and fabrication-output flow |
-| `routing/` | input placement and the Freerouting job and result |
+| `docs/design.md` | design decisions, verification, how to rebuild everything |
+| `docs/thermocouples.md` | thermocouple wiring, settings, faults, accuracy and grounding; 4-20 mA transmitters for RTDs, extra channels and rev A |
+| `docs/img/` | the pictures on this page (`tools/images.sh`) |
+| `tools/` | the generators and the scripted routing and fabrication-output flow |
+| `routing/` | the placed board and the Freerouting job, result and log |
 | `LICENSE` | MIT |
+
+## Earlier revision
+
+Rev A has 16 × 4-20 mA inputs and 8 outputs on a 196 × 132 mm board. Its design, fab files and
+documentation are frozen under the [`rev-A` tag](https://github.com/L-u-k-e-Walker/io-board/tree/rev-A).
 
 ## License
 

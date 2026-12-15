@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full routing pipeline for io_board rev A.
+# Routing pipeline for io_board (rev B).
 #   placed board -> hand pre-route -> DSN -> Freerouting -> SES -> import -> checks
 # Usage: tools/route.sh            (from anywhere; writes into routing/)
 #        REUSE_SES=1 tools/route.sh   re-import the committed routing/io_board.ses instead of

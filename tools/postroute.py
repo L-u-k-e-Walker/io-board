@@ -1,33 +1,41 @@
-"""Finishing pass after autorouting: thermal copper, ground pours, stitching, silkscreen.
+"""Finishing pass after autorouting (rev B): thermal copper, ground pours, stitching, silkscreen.
 
 Run:  /usr/bin/python3 tools/postroute.py routing/io_board_routed.kicad_pcb io_board.kicad_pcb
 
 1. CCR tab copper. In a shorted or miswired loop one NSI45030AZ drops ~20 V at 30 mA
    (~0.6 W). onsemi gives RthJA 131 C/W with 100 mm^2 of 1 oz copper on the cathode tab,
-   so each tab (LOOPn on D101-116, SHn on D121-136) gets a solid-connected F.Cu zone of
-   about that size (~110 mm^2 LOOP side, ~75 mm^2 SH side, plus the tab itself).
-2. GND pours on F.Cu and B.Cu (thermal-relief pads, islands removed), stitched to the
-   In1 plane with vias wherever both pours have room.
-3. Silkscreen: mirror the back-side "- +" loop polarity text (it was unmirrored, which
-   put "-" next to LOOP+), add front "+"/"-" at every input terminal, drop a duplicate
-   "USB" label, hide mounting-hole refs, 0.15 mm text strokes, and re-place every
-   reference designator clear of pads, vias, other silk and the board edge.
+   so each tab (In_P on D10n, In_SH on D12n) gets a solid-connected F.Cu zone of about that
+   size (~110 mm^2 loop side, ~75 mm^2 shunt side, plus the tab itself).
+2. Ground pours on F.Cu and B.Cu, one per ground domain: /GND over the main area and
+   /GND_ISO over the isolated thermocouple island (thermal-relief pads, islands removed). The
+   isolation-barrier keepout keeps both out of the 4.5 mm strip between them. Each domain is
+   stitched to its In1 plane with vias wherever both of its pours have room.
+3. Silkscreen: 0.15 mm text strokes, back-side text mirrored, and every reference designator
+   re-placed clear of pads, vias, other silk and the board edge (hidden where none fits; the
+   assembly drawing on F.Fab always shows all of them).
 """
+import json
 import math
+import pathlib
+import re
+import subprocess
 import sys
+import tempfile
 
 import pcbnew
 from pcbnew import FromMM as mm
 
+import design as D
 import kicad_util as ku
+import layout as LY
 
 SILK_TEXT_W = 0.15
 
 
 # ---------------------------------------------------------------- copper
-def ccr_copper(b):
-    for k in range(16):
-        for ref, ylo, yhi in ((f"D{101 + k}", 7.0, 18.4), (f"D{121 + k}", 27.2, 34.8)):
+def ccr_copper(b, d):
+    for n in range(1, d.n_cur + 1):
+        for ref, ylo, yhi in ((D.ref("D", 100, 0, n), 7.0, 18.4), (D.ref("D", 100, 1, n), 27.2, 34.8)):
             tab = ku.pad(b, ref, 2, biggest=True)
             tx, _ = ku.xy(tab.GetPosition())
             # 10 mm of the 11 mm channel pitch; neighbouring tab zones stay 1 mm apart
@@ -36,88 +44,73 @@ def ccr_copper(b):
                            connection=pcbnew.ZONE_CONNECTION_FULL, name=f"{ref}_tab")
 
 
-def ground_pours(b):
-    bb = b.GetBoardEdgesBoundingBox()
-    x0, y0 = pcbnew.ToMM(bb.GetX()) + 0.45, pcbnew.ToMM(bb.GetY()) + 0.45
-    x1, y1 = pcbnew.ToMM(bb.GetRight()) - 0.45, pcbnew.ToMM(bb.GetBottom()) - 0.45
-    rect = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
-        ku.copper_zone(b, "GND", layer, rect, priority=0, clearance=0.3, min_width=0.25,
-                       connection=pcbnew.ZONE_CONNECTION_THERMAL, spoke=0.5, gap=0.3,
-                       name=f"GND_{b.GetLayerName(layer).split('.')[0]}")
+def ground_pours(b, L):
+    """F.Cu and B.Cu pours: /GND over the main area, /GND_ISO over the island."""
+    domains = [("/GND", L.main_poly())]
+    if L.has_iso:
+        domains.append(("/GND_ISO", L.iso_rect()))
+    for netname, poly in domains:
+        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            ku.copper_zone(b, netname, layer, poly, priority=0, clearance=0.3, min_width=0.25,
+                           connection=pcbnew.ZONE_CONNECTION_THERMAL, spoke=0.5, gap=0.3,
+                           name=f"{netname.strip('/')}_{b.GetLayerName(layer).split('.')[0]}")
+    return [n for n, _ in domains]
 
 
-def stitch(b, pitch=7.0, via_d=0.6, drill=0.3, pad_clear=0.3):
-    """GND vias on a grid wherever F.Cu and B.Cu GND fill both cover the via + margin."""
+def stitch(b, netnames, pitch=7.0, via_d=0.6, drill=0.3, pad_clear=0.3):
+    """Vias on a grid wherever the F.Cu and B.Cu pours of one ground net both cover via + margin."""
     ku.fill_zones(b)
-    pours = [z for z in b.Zones() if not z.GetIsRuleArea() and z.GetNetname() == "GND"
-             and z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu)]
     pads = [p for fp in b.GetFootprints() for p in fp.Pads()]
     vias = [t for t in b.GetTracks() if t.GetClass() == "PCB_VIA"]
     bb = b.GetBoardEdgesBoundingBox()
     r_need = via_d / 2 + 0.25
-    added = 0
-    y = pcbnew.ToMM(bb.GetY()) + pitch / 2
-    while y < pcbnew.ToMM(bb.GetBottom()):
-        x = pcbnew.ToMM(bb.GetX()) + pitch / 2
-        while x < pcbnew.ToMM(bb.GetRight()):
-            ring = [(x, y)] + [(x + r_need * math.cos(a), y + r_need * math.sin(a))
-                               for a in [i * math.pi / 4 for i in range(8)]]
-            ok = all(any(z.HitTestFilledArea(z.GetLayer(), ku.P(px, py)) for z in pours
-                         if z.GetLayer() == layer)
-                     for layer in (pcbnew.F_Cu, pcbnew.B_Cu) for px, py in ring)
-            if ok:
-                c = ku.P(x, y)
-                circ = pcbnew.SHAPE_CIRCLE(c, mm(via_d / 2))
-                for p in pads:
-                    px, py = ku.xy(p.GetPosition())
-                    if math.hypot(px - x, py - y) > 8:
-                        continue
-                    if p.GetEffectiveShape(pcbnew.F_Cu).Collide(circ, mm(pad_clear)) or \
-                            p.GetEffectiveShape(pcbnew.B_Cu).Collide(circ, mm(pad_clear)):
-                        ok = False
-                        break
-            if ok:
-                for v in vias:
-                    vx, vy = ku.xy(v.GetPosition())
-                    if math.hypot(vx - x, vy - y) < via_d + 0.5:
-                        ok = False
-                        break
-            if ok:
-                vias.append(ku.via(b, "GND", x, y, d=via_d, drill=drill, locked=False))
-                added += 1
-            x += pitch
-        y += pitch
-    print(f"stitching vias added: {added}")
+    added = {}
+    for netname in netnames:
+        pours = [z for z in b.Zones() if not z.GetIsRuleArea() and z.GetNetname() == netname
+                 and z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu)]
+        added[netname] = 0
+        y = pcbnew.ToMM(bb.GetY()) + pitch / 2
+        while y < pcbnew.ToMM(bb.GetBottom()):
+            x = pcbnew.ToMM(bb.GetX()) + pitch / 2
+            while x < pcbnew.ToMM(bb.GetRight()):
+                ring = [(x, y)] + [(x + r_need * math.cos(a), y + r_need * math.sin(a))
+                                   for a in [i * math.pi / 4 for i in range(8)]]
+                ok = all(any(z.HitTestFilledArea(z.GetLayer(), ku.P(px, py)) for z in pours
+                             if z.GetLayer() == layer)
+                         for layer in (pcbnew.F_Cu, pcbnew.B_Cu) for px, py in ring)
+                if ok:
+                    circ = pcbnew.SHAPE_CIRCLE(ku.P(x, y), mm(via_d / 2))
+                    for p in pads:
+                        px, py = ku.xy(p.GetPosition())
+                        if math.hypot(px - x, py - y) > 8:
+                            continue
+                        if p.GetEffectiveShape(pcbnew.F_Cu).Collide(circ, mm(pad_clear)) or \
+                                p.GetEffectiveShape(pcbnew.B_Cu).Collide(circ, mm(pad_clear)):
+                            ok = False
+                            break
+                if ok:
+                    for v in vias:
+                        vx, vy = ku.xy(v.GetPosition())
+                        if math.hypot(vx - x, vy - y) < via_d + 0.5:
+                            ok = False
+                            break
+                if ok:
+                    vias.append(ku.via(b, netname, x, y, d=via_d, drill=drill, locked=False))
+                    added[netname] += 1
+                x += pitch
+            y += pitch
+    print("stitching vias added:", ", ".join(f"{n} {k}" for n, k in added.items()))
 
 
 # ---------------------------------------------------------------- silkscreen
-def silk_labels(b):
-    for d in list(b.GetDrawings()):
+def silk_text(b):
+    for d in b.GetDrawings():
         if d.GetClass() != "PCB_TEXT":
             continue
         if d.GetLayer() == pcbnew.B_SilkS and not d.IsMirrored():
-            d.SetMirrored(True)               # reads "- +" from the back, "-" at IN, "+" at LOOP
-        if d.GetLayer() == pcbnew.F_SilkS and d.GetText() == "USB":
-            b.Remove(d)                       # the Pico footprint already prints "USB"
-            continue
+            d.SetMirrored(True)
         if d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
             d.SetTextThickness(max(d.GetTextThickness(), mm(SILK_TEXT_W)))
-    # front polarity at each 4-20 mA terminal: LOOPn (pin 2) is +, INn (pin 1) is -
-    for n in range(16):
-        j = f"J{2 + n}"
-        lx, _ = ku.xy(ku.pad(b, j, 2).GetPosition())
-        ix, _ = ku.xy(ku.pad(b, j, 1).GetPosition())
-        for txt, x in (("+", lx), ("-", ix)):
-            t = pcbnew.PCB_TEXT(b)
-            t.SetText(txt)
-            t.SetLayer(pcbnew.F_SilkS)
-            t.SetPosition(ku.P(x, 12.3))
-            t.SetTextSize(pcbnew.VECTOR2I(mm(1.2), mm(1.2)))
-            t.SetTextThickness(mm(0.2))
-            b.Add(t)
-    for ref in ("H1", "H2", "H3", "H4"):
-        b.FindFootprintByReference(ref).Reference().SetVisible(False)
 
 
 class Obstacles:
@@ -132,21 +125,19 @@ class Obstacles:
             for iy in range(box.GetY() // self.CELL, box.GetBottom() // self.CELL + 1):
                 yield ix, iy
 
-    def add(self, box, shape, clearance, tag=None):
-        item = (box, shape, clearance, tag)
+    def add(self, box, shape, clearance):
+        item = (box, shape, clearance)
         for c in self._cells(box):
             self.grid.setdefault(c, []).append(item)
 
-    def hits(self, box, shape, ignore=None):
+    def hits(self, box, shape):
         seen = set()
         for c in self._cells(box):
             for item in self.grid.get(c, ()):
                 if id(item) in seen:
                     continue
                 seen.add(id(item))
-                obox, oshape, clr, tag = item
-                if ignore is not None and tag is ignore:
-                    continue
+                obox, oshape, clr = item
                 grown = pcbnew.BOX2I(obox.GetPosition(), obox.GetSize())
                 grown.Inflate(clr)
                 if not grown.Intersects(box):
@@ -156,7 +147,7 @@ class Obstacles:
         return False
 
 
-def build_obstacles(b, skip_refs):
+def build_obstacles(b):
     obs = Obstacles()
     for fp in b.GetFootprints():
         for p in fp.Pads():
@@ -171,9 +162,9 @@ def build_obstacles(b, skip_refs):
                 obs.add(g.GetBoundingBox(), g.GetEffectiveShape(), mm(0.12))
             elif g.GetClass() == "PCB_TEXT" and g.IsVisible():
                 obs.add(g.GetBoundingBox(), g.GetEffectiveShape(pcbnew.F_SilkS), mm(0.15))
-        for f in (fp.Value(),):
-            if f.IsVisible() and f.GetLayer() == pcbnew.F_SilkS:
-                obs.add(f.GetBoundingBox(), f.GetEffectiveShape(pcbnew.F_SilkS), mm(0.15))
+        f = fp.Value()
+        if f.IsVisible() and f.GetLayer() == pcbnew.F_SilkS:
+            obs.add(f.GetBoundingBox(), f.GetEffectiveShape(pcbnew.F_SilkS), mm(0.15))
     for d in b.GetDrawings():
         if d.GetLayer() == pcbnew.F_SilkS:
             shp = d.GetEffectiveShape(pcbnew.F_SilkS) if d.GetClass() == "PCB_TEXT" else d.GetEffectiveShape()
@@ -190,10 +181,20 @@ def place_refs(b):
     edge = b.GetBoardEdgesBoundingBox()
     fps = [fp for fp in b.GetFootprints() if fp.Reference().IsVisible()
            and fp.Reference().GetLayer() == pcbnew.F_SilkS]
-    obs = build_obstacles(b, set())
+    obs = build_obstacles(b)
     unplaced = []
-    # big parts first: they have fewer good spots
-    fps.sort(key=lambda f: -f.GetCourtyard(pcbnew.F_CrtYd).Area() if f.GetCourtyard(pcbnew.F_CrtYd).OutlineCount() else 0)
+
+    def area(f):                               # mm^2, rounded so that identical parts tie exactly
+        c = f.GetCourtyard(pcbnew.F_CrtYd)
+        return round(c.Area() / 1e12, 2) if c.OutlineCount() else 0
+
+    def refkey(f):
+        ref = f.GetReference()
+        head = ref.rstrip("0123456789")
+        return head, int(ref[len(head):] or 0)
+    # Big parts first: they have fewer good spots. Ties go by reference, not by the board file's
+    # item order, which follows KiCad's random item IDs and so changes on every rebuild.
+    fps.sort(key=lambda f: (-area(f), refkey(f)))
     for fp in fps:
         r = fp.Reference()
         r.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
@@ -238,20 +239,70 @@ def place_refs(b):
         if not placed:
             r.SetVisible(False)
             unplaced.append(fp.GetReference())
-    print(f"references placed: {len(fps) - len(unplaced)}, hidden (no clean spot): {unplaced}")
+    print(f"references placed: {len(fps) - len(unplaced)}, hidden (no clean spot): {len(unplaced)}"
+          + (f" {unplaced}" if unplaced else ""))
+
+
+def drc_errors(path):
+    """DRC (zones refilled): the set of errors as (type, item descriptions), and the unconnected count."""
+    with tempfile.TemporaryDirectory() as td:
+        rpt = pathlib.Path(td) / "drc.json"
+        subprocess.run(["kicad-cli", "pcb", "drc", "--refill-zones", "--format", "json", "-o", str(rpt),
+                        str(path)], check=True, capture_output=True)
+        d = json.loads(rpt.read_text())
+    errs = {(v["type"], tuple(sorted(i["description"] for i in v["items"])))
+            for v in d["violations"] if v["severity"] == "error"}
+    return errs, len(d["unconnected_items"])
+
+
+SMD_PAD = re.compile(r"^Pad (\S+) \[(.+?)\] of (\S+) on ([FB]\.Cu)$")
+
+
+def thermal_stubs(b, dst, w=0.4, reach=0.8):
+    """Give SMD pads whose thermal relief is starved (tracks pass on both sides, so the pour
+    reaches them with one spoke) a short same-net stub into the pour; KiCad counts a connected
+    track as a spoke. Each stub is kept only if DRC gets no new error and no unconnected item."""
+    ku.fill_zones(b)
+    ku.save(b, dst)
+    errs, unc = drc_errors(dst)
+    for err in sorted(e for e in errs if e[0] == "starved_thermal"):
+        m = next((SMD_PAD.match(i) for i in err[1] if SMD_PAD.match(i)), None)
+        if m is None:
+            continue
+        num, netname, ref, layer = m.groups()
+        pad = ku.pad(b, ref, num)
+        px, py = ku.xy(pad.GetPosition())
+        bb = pad.GetBoundingBox()
+        hx, hy = pcbnew.ToMM(bb.GetWidth()) / 2, pcbnew.ToMM(bb.GetHeight()) / 2
+        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            end = (px + dx * (hx + reach), py + dy * (hy + reach))
+            new = ku.track(b, netname, [(px, py), end], w, layer=b.GetLayerID(layer), locked=True)
+            ku.save(b, dst)
+            e2, u2 = drc_errors(dst)
+            if err not in e2 and e2 < errs and u2 == unc:
+                errs = e2
+                print(f"thermal stub: {ref}.{num} ({netname}) toward ({dx:+d}, {dy:+d})")
+                break
+            for t in new:
+                ku.remove(b, t)
+        else:
+            print(f"thermal stub: no clean stub for {ref}.{num} ({netname})")
 
 
 def main(src, dst):
+    d = D.build()
+    L = LY.Layout(d)
     b = ku.load(src)
-    # remove anything a previous postroute run added (zones other than planes/keepouts, stitching)
+    # remove anything a previous postroute run added (outer-layer zones, unlocked stitching vias)
     for z in list(b.Zones()):
         if not z.GetIsRuleArea() and z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu):
-            b.Remove(z)
-    ccr_copper(b)
-    ground_pours(b)
-    stitch(b)
-    silk_labels(b)
+            ku.remove(b, z)
+    ccr_copper(b, d)
+    nets = ground_pours(b, L)
+    stitch(b, nets)
+    silk_text(b)
     place_refs(b)
+    thermal_stubs(b, dst)
     ku.fill_zones(b)
     ku.save(b, dst)
     print("saved", dst)

@@ -1,0 +1,205 @@
+"""End-to-end tests: PC client (iob.py) <-> virtual serial port <-> real firmware <-> simulated chips.
+
+    python -m unittest host/test_sim.py -v        (needs pyserial; Linux/macOS)
+
+The second test class builds a different board (4 of each, no ALERT pins) from the design model
+and runs the same firmware on it, to show the firmware follows board.toml through pinmap.py.
+"""
+import csv
+import pathlib
+import sys
+import tempfile
+import time
+import types
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "tools"))
+
+import iob  # noqa: E402
+import sim  # noqa: E402
+
+
+class BoardTest(unittest.TestCase):
+    pinmap = None                                    # None: firmware/pinmap.py (the real board)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sim = sim.SimBoard(cls.pinmap)
+        cls.w = cls.sim.world
+        cls.b = iob.IOBoard(cls.sim.port, timeout=5)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.b.close()
+
+    def setUp(self):
+        self.b.command("STREAM 0")
+        self.b.command("WATCHDOG 0")
+        self.b.out("all", False)
+        self.b.enable(True)
+        self.w.tc_open.clear()
+        self.w.tc_dead.clear()
+
+    def test_info(self):
+        r = self.b.info()
+        pm = self.w.pm
+        self.assertEqual(r["rev"], pm.REV)
+        self.assertEqual((r["current"], r["voltage"], r["thermocouple"], r["outputs"]),
+                         (len(pm.CURRENT), len(pm.VOLTAGE), len(pm.TC_CS), len(pm.OUT_DRV)))
+        self.assertEqual(r["adcs_found"], sorted(a for a, _ in pm.ADCS))
+        self.assertEqual(r["errors"], [])
+
+    def test_current_inputs(self):
+        self.w.current_ma[:] = [4.0 + 16.0 * i / max(1, len(self.w.current_ma) - 1)
+                                for i in range(len(self.w.current_ma))]
+        r = self.b.read("I")
+        for want, got in zip(self.w.current_ma, r["I"]):
+            self.assertAlmostEqual(got, want, delta=0.002)   # 1 count = 125 uV / 120 ohm = 1 uA
+
+    def test_voltage_inputs(self):
+        self.w.voltage_v[:] = [10.0 * i / max(1, len(self.w.voltage_v) - 1) for i in range(len(self.w.voltage_v))]
+        r = self.b.read("V")
+        for want, got in zip(self.w.voltage_v, r["V"]):
+            self.assertAlmostEqual(got, want, delta=0.001)   # 1 count = 0.5 mV at the terminal
+
+    def test_overrange_is_clamped(self):
+        if not self.w.voltage_v:
+            self.skipTest("no voltage inputs")
+        self.w.voltage_v[0] = 24.0                           # a 24 V miswire on SIG
+        r = self.b.read("V")
+        self.assertAlmostEqual(r["V"][0], sim.CLAMP_V * (15000 + 4990) / 4990, delta=0.01)
+        self.w.voltage_v[0] = 1.0
+
+    def test_thermocouples(self):
+        self.w.tc_c[:] = [-40.0 + 150.0 * i for i in range(len(self.w.tc_c))]
+        self.w.cj_c = 23.5
+        r = self.b.read("TC")
+        for want, got in zip(self.w.tc_c, r["TC"]):
+            self.assertAlmostEqual(got, want, delta=0.01)
+        self.assertTrue(all(abs(c - 23.5) < 0.02 for c in r["CJ"]))
+        self.assertTrue(all(f == [] for f in r["TCF"]))
+
+    def test_open_thermocouple(self):
+        self.w.tc_open.add(2)
+        r = self.b.read("TC")
+        self.assertIsNone(r["TC"][1])
+        self.assertIn("OPEN", r["TCF"][1])
+        self.assertIsNotNone(r["TC"][0])
+
+    def test_unpowered_thermocouple(self):
+        if len(self.w.tc_c) < 2:
+            self.skipTest("needs two thermocouple inputs")
+        self.w.tc_dead.add(2)                                # e.g. no 24 V: isolated side is off
+        r = self.b.read("TC")
+        self.assertIsNone(r["TC"][1])
+        self.assertEqual(r["TCF"][1], ["NO_RESPONSE"])
+        self.assertIsNotNone(r["TC"][0])
+
+    def test_calibration(self):
+        if not self.w.current_ma:
+            self.skipTest("no current inputs")
+        self.w.current_ma[0] = 10.0
+        self.b.calibrate("I", 1, 2.0, 0.5)
+        try:
+            self.assertAlmostEqual(self.b.read("I")["I"][0], 20.5, delta=0.005)
+        finally:
+            self.b.calibrate("I", 1, 1, 0)
+        self.assertAlmostEqual(self.b.read("I")["I"][0], 10.0, delta=0.002)
+        self.assertFalse(pathlib.Path("cal.json").exists())  # stored in the simulated flash
+
+    def test_tc_type_and_mains(self):
+        r = self.b.tc_type("J")
+        self.assertEqual(set(r["tc_types"]), {"J"})
+        chip = next(iter(self.w.tcs.values()))
+        self.assertEqual(chip.regs[1] & 0x0F, 2)              # CR1 type J
+        self.b.tc_type("T", 1)
+        self.assertEqual(self.b.info()["tc_types"][0], "T")
+        self.b.mains(50)
+        self.assertEqual(chip.regs[0] & 0x01, 1)              # CR0 50 Hz notch
+        self.assertEqual(chip.regs[0] & 0x80, 0x80)           # back in automatic conversion
+        self.b.mains(60)
+        self.b.tc_type("K")
+
+    def test_outputs(self):
+        n = len(self.w.pm.OUT_DRV)
+        r = self.b.out(1, True)
+        self.assertEqual(r["OUT"], [1] + [0] * (n - 1))
+        self.assertEqual(self.w.outputs(), [1] + [0] * (n - 1))
+        self.b.out(n, True)
+        self.assertEqual(self.w.outputs()[-1], 1)
+        self.b.enable(False)                                  # OE_N high: every gate released
+        self.assertEqual(self.w.outputs(), [0] * n)
+        self.b.enable(True)
+        self.assertEqual(self.w.outputs()[0], 1)
+        self.b.out("all", False)
+        self.assertEqual(self.w.outputs(), [0] * n)
+
+    def test_watchdog(self):
+        self.b.out(1, True)
+        self.b.watchdog(300)
+        time.sleep(0.8)
+        self.assertEqual(self.w.outputs()[0], 0)
+        r = self.b.read()
+        self.assertEqual(r["OUT"][0], 0)
+
+    def test_stream(self):
+        self.b.command("STREAM 100")
+        lines = []
+        deadline = time.monotonic() + 1.5
+        for line in self.b._lines(deadline):
+            if '"stream"' in line:
+                lines.append(line)
+            if len(lines) >= 4:
+                break
+        self.b.command("STOP")
+        self.assertGreaterEqual(len(lines), 4)
+
+    def test_errors_are_reported(self):
+        with self.assertRaises(iob.BoardError):
+            self.b.command("FROB")
+        with self.assertRaises(iob.BoardError):
+            self.b.out(99, True)
+        with self.assertRaises(iob.BoardError):
+            self.b.tc_type("X")
+        self.assertTrue(self.b.ping())                         # still alive
+
+    def test_missing_adc(self):
+        addr = self.w.pm.ADCS[0][0]
+        self.w.missing_adc.add(addr)
+        try:
+            r = self.b.read("I" if self.w.pm.CURRENT else "V")
+            vals = r["I"] if self.w.pm.CURRENT else r["V"]
+            self.assertIsNone(vals[0])                       # reported as null, loop keeps running
+        finally:
+            self.w.missing_adc.discard(addr)
+
+    def test_csv_log(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td) / "log.csv"
+            n = iob.log(self.b, path, interval=0.2, duration=0.7, quiet=True)
+            with path.open(newline="") as f:
+                rows = list(csv.reader(f))
+        self.assertGreaterEqual(n, 3)
+        self.assertEqual(len(rows), n + 1)
+        self.assertEqual(rows[0][:3], ["time", "elapsed_s", "I1_mA" if self.w.pm.CURRENT else rows[0][2]])
+        self.assertEqual(len(rows[1]), len(rows[0]))
+
+
+def _pinmap_for(**counts):
+    """A firmware pin map for another board configuration, straight from the design model."""
+    import design
+    d = design.build(**counts)
+    mod = types.ModuleType("pinmap")
+    exec(design.pinmap_source(d), mod.__dict__)
+    return mod
+
+
+class OtherConfigTest(BoardTest):
+    """Same tests on a 4 + 4 + 4 + 4 board without ALERT lines."""
+    pinmap = _pinmap_for(n_cur=4, n_volt=4, n_tc=4, n_out=4, alerts=False)
+
+
+if __name__ == "__main__":
+    unittest.main()

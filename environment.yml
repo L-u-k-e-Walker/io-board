@@ -1,5 +1,6 @@
 # Helper env for io-board scripts that do NOT need KiCad's pcbnew module
-# (rendering PDFs/SVGs to PNG for review, geometry checks, BOM/XYRS tooling).
+# (rendering PDFs/SVGs to PNG for review, geometry checks, BOM/XYRS tooling) and for the
+# PC-side tools in host/ (pyserial).
 # Scripts that import pcbnew must run under the system interpreter, /usr/bin/python3,
 # because KiCad's SWIG bindings are built against it.
 name: iob
@@ -11,4 +12,5 @@ dependencies:
   - pymupdf
   - shapely
   - matplotlib
+  - pyserial        # host/iob.py, host/sim.py, host/test_sim.py
   - pip

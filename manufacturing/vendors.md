@@ -34,13 +34,14 @@ footprint, populate (1 / 0) and MPN.
    and **inner 1 oz**.
 2. Turn on assembly, top side only. JLCPCB wants its own BOM and placement (CPL) formats:
    - **BOM:** columns `Comment` (value), `Designator`, `Footprint` and `LCSC Part #`. The LCSC part number is what JLCPCB matches on, so look each part up on lcsc.com. Lines without one go to global sourcing, if JLCPCB offers it for that part, or you consign the parts.
-   - **CPL:** take `io_board_pos.csv`. Rename the headers `Ref` → `Designator`, `PosX` → `Mid X`, `PosY` → `Mid Y`, `Rot` → `Rotation` and `Side` → `Layer`, and delete the FID1-FID3 rows. The units are already mm.
+   - **CPL:** take `io_board_pos.csv`. Rename the headers `Ref` → `Designator`, `PosX` → `Mid X`, `PosY` → `Mid Y`, `Rot` → `Rotation` and `Side` → `Layer`. The units are already mm, and the file holds only parts to place (no fiducials or mounting holes).
 3. **Check every rotation in JLCPCB's placement preview.** JLCPCB's 0° differs from KiCad's for
    some packages. On this board, check the SOT-223 current regulators, the SOT-23 clamps, the
-   DPAK MOSFETs, every diode and LED, and the ICs. Correct each one in the preview until its
-   polarity mark lands on the silkscreen mark.
+   DPAK MOSFETs, every diode and LED, and the ICs (MSOP, TSSOP and wide SOIC). Correct each
+   one in the preview until its polarity mark lands on the silkscreen mark.
 4. The parts most likely to need sourcing outside LCSC's basic stock are the Phoenix terminal
-   blocks, the RECOM R-78C regulator, the onsemi NSI45030AZ, the 0.1 % shunts and the Pico.
+   blocks, the RECOM R-78C regulator, the onsemi NSI45030AZ, the MAX31856, ISOW7741 and ISO6740,
+   the 0.1 % resistors and the Pico.
    Through-hole parts are soldered as a separate, extra-cost step.
 
 ## PCBWay (turnkey; accepts the standard files)
@@ -49,7 +50,7 @@ footprint, populate (1 / 0) and MPN.
    layers, which are all in the zip.
 2. Upload **`io_board_BOM.csv`**. It has the manufacturer and MPN that turnkey orders need.
 3. Upload **`io_board_pos.csv`** as the centroid file. It is in mm, with designators, X, Y,
-   rotation and side, which is what PCBWay asks for. It also lists the 27 through-hole parts;
+   rotation and side, which is what PCBWay asks for. It also lists the 35 through-hole parts;
    leave them in, and PCBWay will handle them as a through-hole step.
 4. Set 4 layers, 1.6 mm, inner copper 1 oz, then wait for the engineering review and the parts
    quote.

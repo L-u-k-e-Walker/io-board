@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
-# Whole rev A flow, placed board -> MacroFab package:
-#   route.sh            pre-route, Freerouting, import, neck fix, checks -> routing/io_board_routed.kicad_pcb
-#   postroute.py        CCR heat-spreading copper, GND pours + stitching, silkscreen -> routing/io_board_post.kicad_pcb
-#   sync_schematic.py   net / footprint names as the schematic has them -> io_board.kicad_pcb
-#   fab_outputs.py      DRC gate, Gerbers, drills, XYRS, BOM check, PDFs -> fab/
-# Usage: tools/build.sh   (REUSE_SES=1 to keep the committed Freerouting result)
+# Whole rev B flow, board.toml -> MacroFab package:
+#   design.py --pinmap   check board.toml, print the GPIO map, write firmware/pinmap.py
+#   setup_rules.py       net classes and custom rules -> io_board.kicad_pro, io_board.kicad_dru
+#   gen_schematic.py     io_board.kicad_sch from the model, checked against KiCad's netlist + ERC
+#   gen_board.py         placed board, nets from the schematic -> routing/io_board_placed.kicad_pcb
+#   route.sh             pre-route, Freerouting, import, neck fix, checks -> routing/io_board_routed.kicad_pcb
+#   postroute.py         CCR tab copper, ground pours + stitching, silkscreen -> io_board.kicad_pcb
+#   fab_outputs.py       ERC + DRC gate, BOM, Gerbers, drills, XYRS, PDFs -> fab/
+# Usage: tools/build.sh            (REUSE_SES=1 to keep the committed Freerouting result)
+#        tools/images.sh           afterwards, to refresh the README pictures
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 R="$ROOT/routing"
 PY=/usr/bin/python3
 quiet() { grep -v -E "assert|memory leak" || true; }
 
-"$ROOT/tools/route.sh"
 cd "$ROOT/tools"
-$PY postroute.py "$R/io_board_routed.kicad_pcb" "$R/io_board_post.kicad_pcb" 2>&1 | quiet
-$PY sync_schematic.py "$R/io_board_post.kicad_pcb" "$ROOT/io_board.kicad_pcb" 2>&1 | quiet
+$PY design.py --pinmap
+$PY setup_rules.py
+$PY gen_schematic.py
+$PY gen_board.py 2>&1 | quiet
+"$ROOT/tools/route.sh"
+$PY postroute.py "$R/io_board_routed.kicad_pcb" "$ROOT/io_board.kicad_pcb" 2>&1 | quiet
 $PY fab_outputs.py 2>&1 | quiet

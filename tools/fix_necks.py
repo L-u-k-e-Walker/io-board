@@ -37,6 +37,13 @@ def drc(board_path):
     return errs, len(d["unconnected_items"])
 
 
+def remove(b, item):
+    """Take an item off the board but never free it: pcbnew can keep internal pointers to a
+    removed track, and freeing it (Python owns it after Remove) leads to crashes later on."""
+    b.Remove(item)
+    item.thisown = False
+
+
 def key(p):
     return (p.x, p.y)
 
@@ -74,11 +81,18 @@ def chains(b):
             seen.add(uid(s))
             group.append(s)
             for o in narrow:
-                if uid(o) not in seen and o.GetNetname() == s.GetNetname() and (
+                if uid(o) not in seen and o.GetNetname() == s.GetNetname() and o.GetLayer() == s.GetLayer() and (
                         {key(o.GetStart()), key(o.GetEnd())} & {key(s.GetStart()), key(s.GetEnd())}):
                     stack.append(o)
         out.append(group)
     return out
+
+
+def run_key(group):
+    pts = set()
+    for s in group:
+        pts |= {key(s.GetStart()), key(s.GetEnd())}
+    return group[0].GetNetname(), frozenset(pts)
 
 
 def ends(group):
@@ -89,14 +103,14 @@ def ends(group):
     return [k for k, c in cnt.items() if c == 1]
 
 
-def walk_to_pad(b, netname, start, exclude, max_hops=4):
-    """From `start`, follow single segments until a point lies in a pad of the net."""
+def walk_to_pad(b, netname, layer, start, exclude, max_hops=4):
+    """From `start`, follow single segments on `layer` until a point lies in a pad of the net."""
     path, cur = [], start
     for _ in range(max_hops + 1):
         p = pad_at(b, netname, pcbnew.VECTOR2I(*cur))
         if p is not None:
             return p, path
-        nxt = [s for s in segs_of(b, netname) if uid(s) not in exclude
+        nxt = [s for s in segs_of(b, netname) if s.GetLayer() == layer and uid(s) not in exclude
                and uid(s) not in {uid(q) for q in path}
                and cur in (key(s.GetStart()), key(s.GetEnd()))]
         if len(nxt) != 1:
@@ -112,25 +126,32 @@ def main(src, dst):
     shutil.copyfile(src, work)
     b = ku.load(work)
     base_errs, base_unc = drc(work)
-    groups = chains(b)
-    print(f"{len(groups)} necked runs; baseline {len(base_errs)} DRC errors, {base_unc} unconnected")
-    for g in groups:
+    print(f"{len(chains(b))} necked runs; baseline {len(base_errs)} DRC errors, {base_unc} unconnected")
+    # Re-scan after every repair: a repair deletes segments, and a list made up front would keep
+    # SWIG proxies to deleted tracks (KiCad segfaults on them).
+    tried = set()
+    while True:
+        todo = [g for g in chains(b) if run_key(g) not in tried]
+        if not todo:
+            break
+        g = todo[0]
+        tried.add(run_key(g))
         netname = g[0].GetNetname()
         layer = g[0].GetLayer()
         ids = {uid(s) for s in g}
         e = ends(g)
         target = None
         for i, end in enumerate(e):
-            pad, extra = walk_to_pad(b, netname, end, ids)
+            pad, extra = walk_to_pad(b, netname, layer, end, ids)
             if pad is not None:
                 target, extra_segs, anchor = pad, extra, e[1 - i] if len(e) == 2 else None
                 break
         if target is None or anchor is None:
             print(f"  {netname}: could not find pad/anchor, left as is")
             continue
-        old = [(s.GetStart(), s.GetEnd(), s.GetWidth()) for s in g + extra_segs]
+        old = [(s.GetStart(), s.GetEnd(), s.GetWidth(), s.GetLayer()) for s in g + extra_segs]
         for s in g + extra_segs:
-            b.Remove(s)
+            remove(b, s)
         px, py = ku.xy(target.GetPosition())
         ax, ay = pcbnew.ToMM(anchor[0]), pcbnew.ToMM(anchor[1])
         bb = target.GetBoundingBox()
@@ -144,26 +165,31 @@ def main(src, dst):
         cw = pcbnew.ToMM(b.GetDesignSettings().m_NetSettings.GetEffectiveNetClass(netname).GetTrackWidth())
         done = None
         for w in (cw, 0.20, FLOOR):
-            new = ku.track(b, netname, [(ax, ay), jog, (px, py)], w, layer=layer, locked=False)
+            pts = [(ax, ay)]
+            for q in (jog, (px, py)):                  # no zero-length pieces when already on axis
+                if abs(q[0] - pts[-1][0]) > 1e-4 or abs(q[1] - pts[-1][1]) > 1e-4:
+                    pts.append(q)
+            new = ku.track(b, netname, pts, w, layer=layer, locked=False)
             ku.save(b, work)
             errs, unc = drc(work)
             if errs <= base_errs and unc == base_unc:
                 done = w
                 break
+            why = sorted(errs - base_errs)[:2] or [f"unconnected {unc}"]
             for s in new:
-                b.Remove(s)
+                remove(b, s)
         if done is None:
-            for st, en, w in old:
+            for st, en, w, ly in old:
                 t = pcbnew.PCB_TRACK(b)
                 t.SetStart(st)
                 t.SetEnd(en)
                 t.SetWidth(w)
-                t.SetLayer(layer)
+                t.SetLayer(ly)
                 t.SetNet(ku.net(b, netname))
                 b.Add(t)
             ku.save(b, work)
             print(f"  {netname} -> {target.GetParentFootprint().GetReference()}.{target.GetNumber()}: "
-                  f"NO clean repair, restored")
+                  f"NO clean repair, restored ({why})")
         else:
             print(f"  {netname} -> {target.GetParentFootprint().GetReference()}.{target.GetNumber()}: "
                   f"re-centred on pad axis at {done:.2f} mm ({len(old)} segments replaced)")

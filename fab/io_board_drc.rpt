@@ -1,5 +1,5 @@
 ** Drc report for io_board.kicad_pcb **
-** Created on 2026-12-13T15:07:10 **
+** Created on 2026-12-14T19:57:57 **
 ** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 0 DRC violations **
@@ -16,7 +16,5 @@
     - PTH inside courtyard
     - NPTH inside courtyard
     - Footprint component type doesn't match footprint pads
-    - Footprint not found in libraries
-    - Footprint doesn't match copy in library
 
 ** End of Report **
