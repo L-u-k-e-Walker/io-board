@@ -1,0 +1,235 @@
+# Price data behind docs/cost.md and the cost table in the README. tools/cost.py reads it.
+#
+# All prices are US dollars from distributor catalog listings found in web searches on the
+# `checked` date (each part names its source). They are list prices before tax and shipping, and
+# they change often: treat the results as estimates and get real quotes before you order.
+#
+# Parts: one [parts."MPN"] table per BOM part number.
+#   breaks  = [[quantity, unit price], ...], from one distributor where possible. Where a listing
+#             gave only a price range, the range is taken as 1 piece to a full reel.
+#   same_as = "MPN": price this part like another one (no usable listing was found).
+# How tools/cost.py turns breaks into the price for a quantity q:
+#   - at or above the largest break: that break's price;
+#   - between two breaks: a straight line between them on log-log axes, standing in for the
+#     intermediate breaks the listing didn't show;
+#   - below the smallest break: that break's price x (break / q) ^ below_exponent.
+
+checked = "2026-12-14"
+quantities = [10, 100, 1000]
+
+# Below the smallest known break, ten times fewer parts cost about 26 % more each. The IC price
+# tables found (ADS1115, ISOW7741, ISO6740, MAX31856) rise 10-35 % per factor of ten.
+below_exponent = 0.1
+
+[pcb]
+# JLCPCB, 4 layers, 100 x 100 mm, 1.6 mm FR-4, HASL, 1 oz outer copper: 30 boards $62.20,
+# 100 boards $149.00 (pcbtools.eu price comparison, checked 2026-12-03). As dollars per square
+# metre of boards ordered:
+per_m2 = [[0.3, 207.33], [1.0, 149.0]]
+below_exponent = 0.274   # the slope between those two points, continued for smaller orders
+# Above 1 m2 the price stays at $149/m2, although large orders usually cost less.
+# This board needs 1 oz inner copper and prefers ENIG. JLCPCB publishes no surcharge for either,
+# so this allowance is added to the bare-board price. It is an assumption, not a quote.
+options_allowance = 0.25
+source = "pcbtools.eu PCB price comparison"
+url = "https://pcbtools.eu/pcb-price-comparison"
+
+[assembly]
+# JLCPCB Standard PCBA, parts on one side (help page last updated 2026-10-22).
+source = "JLCPCB PCB assembly price"
+url = "https://jlcpcb.com/help/article/pcb-assembly-price"
+setup = 25.56                    # per order
+stencil = 8.21                   # per order
+feeder_per_unique_part = 1.53    # per order, per surface-mount BOM line ("feeder loading")
+hand_solder_labor = 3.58         # per order, when there are through-hole parts
+confirm_placement = 0.45         # per order
+large_size_cm2 = 650             # boards larger than this pay large_size_fee per order
+large_size_fee = 57.46
+# Packing: the page gives $0.50 + $0.00003 x board area (cm2) without saying whether that is per
+# board or per order; per board is the cautious reading.
+packing_base = 0.50
+packing_per_cm2 = 0.00003
+# Tiered fees: [[from, price], ...]; the tier is chosen by the order's total.
+smt_joint = [[1, 0.0016], [50001, 0.0013], [100001, 0.0012]]       # per surface-mount joint
+tht_joint = [[1, 0.0164], [10001, 0.015], [30001, 0.012]]          # per hand-soldered joint
+fixture = [[1, 16.42], [30, 24.63], [100, 41.04], [200, 82.09], [350, 123.13], [500, 164.18]]
+# Left out: the "handling fee" (charged only when JLCPCB's Economic service could also build the
+# order) and "pre-reflow soldering", which the page lists but doesn't explain.
+
+# ------------------------------------------------------------------ parts, most expensive first
+
+[parts."MAX31856MUD+T"]
+breaks = [[100, 7.4724], [1000, 6.80666]]
+source = "Digi-Key"
+url = "https://www.digikey.com/en/products/detail/maxim-integrated/MAX31856MUD-T/5050206"
+
+[parts."ADS1115IDGSR"]
+breaks = [[1000, 3.06]]
+source = "Octopart (price at 1000)"
+url = "https://octopart.com/part/texas-instruments/ADS1115IDGSR"
+
+[parts."1729128"]
+breaks = [[250, 0.72], [750, 0.59]]
+source = "Electric Automation Network (packs of 250)"
+url = "https://www.electricautomationnetwork.com/en/phoenixcontact/pcb-terminal-block-phoenix-contact-mkdsn-15-2-508-1729128"
+
+[parts."1729131"]
+breaks = [[180, 1.28]]
+source = "Electric Automation Network"
+url = "https://www.electricautomationnetwork.com/en/phoenixcontact/pcb-terminal-block-phoenix-contact-mkdsn-15-3-508-1729131"
+
+[parts."1715721"]
+same_as = "1729128"
+note = "no US-dollar listing found; priced like the 1729128 from the same series"
+
+[parts."R-78C5.0-1.0"]
+breaks = [[75, 9.12]]
+source = "Future Electronics"
+url = "https://www.futureelectronics.com/p/electromechanical--power-supplies--dc-dc/r-78c5-0-1-0-recom-9008672"
+
+[parts."ISOW7741DFMR"]
+breaks = [[1, 10.61], [10, 8.288], [25, 7.7068], [850, 5.14]]
+source = "Digi-Key (1-25), Mouser (850, reel)"
+url = "https://www.digikey.com/en/products/detail/texas-instruments/ISOW7741DFMR/15769146"
+
+[parts."SC0915"]
+breaks = [[1, 4.00]]
+source = "Mouser"
+url = "https://www.mouser.com/en/ProductDetail/Raspberry-Pi/SC0915?qs=T%2BzbugeAwjgnLi4azxXVFA%3D%3D"
+
+[parts."NSI45030AZT1G"]
+breaks = [[1000, 0.224], [50000, 0.165]]
+source = "OEMsTrade"
+url = "https://www.oemstrade.com/search/NSI45030AZT1G"
+
+[parts."ISO6740DWR"]
+breaks = [[1, 2.64], [10, 1.96], [1000, 1.48]]
+source = "Digi-Key, via electronicsdatasheets.com"
+url = "https://www.electronicsdatasheets.com/parts/texas-instruments/ISO6740DWR"
+
+[parts."AOD4184A"]
+breaks = [[500, 0.38276], [2500, 0.30798]]
+source = "Digi-Key"
+url = "https://www.digikey.com/en/products/detail/alpha-omega-semiconductor-inc/AOD4184A/2353886"
+
+[parts."MF-MSMF010-2"]
+breaks = [[1, 0.30], [1000, 0.154]]
+source = "Mouser, via Findchips"
+url = "https://findchips.com/search/MF-MSMF010-2"
+
+[parts."0154010.DR"]
+breaks = [[1, 1.4973], [1500, 0.7406]]
+source = "LCSC"
+url = "https://www.lcsc.com/product-detail/C206921.html"
+
+[parts."RT1206BRD07120RL"]
+breaks = [[5000, 0.0893]]
+source = "Future Electronics"
+url = "https://www.futureelectronics.com/p/passives--resistors--fixed-resistors/rt1206brd07120rl-yageo-8109540"
+
+[parts."B340A-13-F"]
+breaks = [[1, 0.50], [5000, 0.087]]
+source = "TME, via Findchips (price range)"
+url = "https://www.findchips.com/search/B340A-13-F"
+
+[parts."150060GS75000"]
+breaks = [[1000, 0.124]]
+source = "Octopart (price at 1000)"
+url = "https://octopart.com/part/wurth-elektronik/150060GS75000"
+
+[parts."SN74HCT541DWR"]
+breaks = [[2000, 0.3239]]
+source = "Digi-Key (reel)"
+url = "https://www.digikey.com/en/products/detail/texas-instruments/SN74HCT541DWR/562935"
+
+[parts."BAT54S,215"]
+breaks = [[1000, 0.02734], [3000, 0.02227]]
+source = "Digi-Key"
+url = "https://www.digikey.com/en/products/detail/nexperia-usa-inc/BAT54S-215/763218"
+
+[parts."SM04B-SRSS-TB(LF)(SN)"]
+breaks = [[1, 0.44], [3000, 0.177]]
+source = "TME, via Findchips (price range)"
+url = "https://www.findchips.com/search/SM04B-SRSS-TB%28LF%29%28SN%29"
+
+[parts."SMCJ28A"]
+breaks = [[1, 0.212], [3000, 0.141]]
+source = "TME, via Findchips (price range)"
+url = "https://www.findchips.com/search/SMCJ28A"
+
+[parts."EEE-FK1H101P"]
+breaks = [[500, 0.196]]
+source = "Future Electronics"
+url = "https://www.futureelectronics.com/p/passives--capacitors--aluminum-electrolytic-capacitors/eee-fk1h101p-panasonic-industry-5028617"
+
+[parts."GRM31CR61H106KA12L"]
+breaks = [[1, 0.75], [2000, 0.2625]]
+source = "Bristol Electronics, via Findchips (price range)"
+url = "https://www.findchips.com/search/GRM31CR61H106KA12L"
+
+[parts."GRM31CR61A476ME15L"]
+breaks = [[1000, 0.11248]]
+source = "Digi-Key"
+url = "https://www.digikey.com/en/products/detail/GRM31CR61A476ME15L/490-5528-1-ND/2334924"
+
+[parts."RT0603BRD0715KL"]
+breaks = [[600, 0.0174], [5000, 0.0151]]
+source = "LCSC"
+url = "https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount_YAGEO-RT0603BRD0715KL_C326733.html"
+
+[parts."RT0603BRD074K99L"]
+same_as = "RT0603BRD0715KL"
+note = "same series and size as the 15k"
+
+[parts."GRM21BR61E106KA73L"]
+breaks = [[1000, 0.0519]]
+source = "Digi-Key (Mexico store, US dollars)"
+url = "https://punchouttest.digikey.com.mx/en/products/detail/murata-electronics/GRM21BR61E106KA73L/2334919"
+
+[parts."GRM188R71E105KA12D"]
+breaks = [[1, 0.157], [4000, 0.041]]
+source = "TME, via Findchips (price range)"
+url = "https://www.findchips.com/search/GRM188R71E105KA12D"
+
+[parts."BLM15EX331SN1D"]
+same_as = "GRM188R71E105KA12D"
+note = "no listing found; priced like a small Murata capacitor"
+
+[parts."CL10B104KB8NNNC"]
+breaks = [[1, 0.09], [4000, 0.0115]]
+source = "TME, via Findchips (price range)"
+url = "https://www.findchips.com/search/CL10B104KB8NNNC"
+
+[parts."CL10B103KB8NNNC"]
+breaks = [[1, 0.0271], [4000, 0.0061]]
+source = "TME, via Findchips (price range)"
+url = "https://www.findchips.com/search/CL10B103KB8NNNC"
+
+[parts."GRM155R71H103KA88D"]
+same_as = "CL10B103KB8NNNC"
+note = "no listing found; priced like the 0603 10 nF"
+
+[parts."RC0603FR-0710KL"]
+breaks = [[1, 0.08], [5000, 0.0021]]
+source = "TME, via Findchips (price range)"
+url = "https://www.findchips.com/search/RC0603FR-0710KL"
+
+[parts."RC0603FR-071KL"]
+same_as = "RC0603FR-0710KL"
+note = "same series, other value"
+
+[parts."RC0603FR-07100RL"]
+same_as = "RC0603FR-0710KL"
+note = "same series, other value"
+
+[parts."RC0603FR-07100KL"]
+same_as = "RC0603FR-0710KL"
+note = "same series, other value"
+
+[parts."RC0603FR-074K7L"]
+same_as = "RC0603FR-0710KL"
+note = "same series, other value"
+
+[parts."RC0805FR-0710KL"]
+same_as = "RC0603FR-0710KL"
+note = "no listing found; priced like the 0603 size"

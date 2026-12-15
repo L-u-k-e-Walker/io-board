@@ -53,6 +53,7 @@ were written in MacroFab's format.
 
 Start with a small quantity. Assembly has a fixed setup cost, so the first 2-5 boards cost
 nearly as much as 10. They are for finding the mistakes that only real hardware shows.
+[docs/cost.md](../docs/cost.md) estimates what 10, 100 and 1000 boards cost.
 
 ## This board's spec card
 

@@ -14,6 +14,7 @@ rebuilds everything consistently:
 5. **`route.sh`** pre-routes the power copper (`preroute.py`), runs Freerouting, imports the result (`import_ses.py`), repairs necked traces (`fix_necks.py`) and checks the vias and track widths (`check_board.py`).
 6. **`postroute.py`** adds the ground pours, stitching vias, current-limiter heat-spreading copper and silkscreen fixes, and writes `io_board.kicad_pcb`.
 7. **`fab_outputs.py`** refuses to continue unless ERC and DRC are clean and the BOM matches the board, then writes `fab/`.
+8. **`cost.py`** prices the board at 10, 100 and 1000 boards from [`prices.toml`](prices.toml) and rewrites the tables in [`cost.md`](cost.md) and the README's cost summary.
 
 `images.sh` then redraws the README pictures: 3D renders (`render_3d.py`), the board layout
 (`render_layout.py`), the diagrams (`diagrams.py`) and the schematic sheets (`schematic.py`, checked
@@ -88,7 +89,8 @@ REUSE_SES=1 tools/build.sh   # rebuild everything from the committed routing, a 
 tools/build.sh               # same, with a fresh Freerouting run (about 45 minutes; results vary per run)
 conda activate iob && tools/images.sh   # the README pictures
 ```
-`build.sh` overwrites `io_board.kicad_sch`, `io_board.kicad_pcb`, `firmware/pinmap.py` and `fab/`.
+`build.sh` overwrites `io_board.kicad_sch`, `io_board.kicad_pcb`, `firmware/pinmap.py`, `fab/`
+and the cost tables in `docs/cost.md` and the README.
 After a change of channel counts, the committed `routing/io_board.ses` no longer fits, so run
 without `REUSE_SES`. If you edit the board by hand in KiCad, run only
 `/usr/bin/python3 tools/fab_outputs.py`; it refuses to write the package unless ERC and DRC are clean.
@@ -103,6 +105,7 @@ without `REUSE_SES`. If you edit the board by hand in KiCad, run only
 | `route.sh` | `preroute.py` -> Freerouting -> `import_ses.py` -> `fix_necks.py` -> `check_board.py` |
 | `postroute.py` | ground pours and stitching, CCR tab copper, thermal stubs, silkscreen fixes, reference placement |
 | `fab_outputs.py` | ERC / DRC / BOM gate, Gerbers, drills, XYRS, BOM, IPC-D-356, PDFs, zip |
+| `cost.py` | price estimate at 10, 100 and 1000 boards from `docs/prices.toml` -> `docs/cost.md`, README (standard library only) |
 | `images.sh` | runs the four picture scripts below |
 | `render_3d.py` | the 3D renders in `docs/img/` |
 | `render_layout.py` | the board layout picture (conda env `iob`) |

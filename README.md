@@ -32,7 +32,8 @@ or lab experiment without a PLC.
 
 **Jump to:** [What it does](#what-it-does) · [Wiring](#wiring-it-up) · [Board layout](#board-layout) ·
 [Full schematic](#full-schematic) · [Using it from a PC](#using-it-from-a-pc) ·
-[Changing the channel counts](#changing-the-channel-counts) · [Get one](#get-one) · [Good to know](#good-to-know)
+[Changing the channel counts](#changing-the-channel-counts) · [What it costs](#what-it-costs) · [Get one](#get-one) ·
+[Good to know](#good-to-know)
 
 ---
 
@@ -324,6 +325,24 @@ cleanly placed board. Only 8/8/8/8 has been routed and fully checked so far. A n
 needs its own autoroute (about 45 minutes), and `fab_outputs.py` won't write the package unless
 ERC and DRC pass.
 
+## What it costs
+
+Estimated cost per finished board, in US dollars, built by a turnkey assembler with parts at
+distributor catalog prices (December 2026). Assembly is costed with JLCPCB's published fees:
+
+<!-- cost:summary -->
+| Boards | Parts | Bare board | Assembly | **Per board** | Whole order |
+|---|---:|---:|---:|---:|---:|
+| 10 | $155 | $9 | $14 | **$178** | $1,780 |
+| 100 | $132 | $7 | $5 | **$143** | $14,312 |
+| 1,000 | $126 | $7 | $3 | **$136** | $135,719 |
+<!-- /cost:summary -->
+
+Parts are most of it, and the eight thermocouple converters are the largest single line.
+Shipping, import duties, tax and testing are not included, and a US assembler such as MacroFab
+will likely cost more. [docs/cost.md](docs/cost.md) has the breakdown, what each channel adds,
+every part's price and source, and how to update the estimate.
+
 ## Get one
 
 **New to ordering boards?** [manufacturing/](manufacturing) explains the whole process:
@@ -374,6 +393,7 @@ station or reflow oven.
 | `host/` | PC tool, Python API, simulator and its tests |
 | `manufacturing/` | how to get boards made: the files explained, vendors, checklists, bring-up |
 | `docs/design.md` | design decisions, verification, how to rebuild everything |
+| `docs/cost.md`, `docs/prices.toml` | bulk price estimate at 10, 100 and 1000 boards, and the prices behind it (`tools/cost.py`) |
 | `docs/thermocouples.md` | thermocouple wiring, settings, faults, accuracy and grounding; 4-20 mA transmitters for RTDs, extra channels and rev A |
 | `docs/img/` | the pictures on this page (`tools/images.sh`) |
 | `tools/` | the generators and the scripted routing and fabrication-output flow |
