@@ -76,7 +76,8 @@ against the netlist).
 - `routing/io_board_placed.kicad_pcb`: the placed board, input to the routing flow.
 - `routing/io_board.dsn`, `routing/io_board.ses`, `routing/freerouting.log`: the Freerouting job, its result and its log.
 - `firmware/`, `host/`: the Pico firmware, and the PC tool, simulator and tests.
-- `docs/img/`: README images (`tools/images.sh`).
+- `docs/circuit.md`, `docs/cost.md`, `docs/thermocouples.md`: how each channel works and the full schematic, the cost estimate, and the thermocouple guide.
+- `docs/img/`: the pictures in the README and these pages (`tools/images.sh`).
 - `manufacturing/`: how to order boards, what each fab file is, vendor notes, bring-up checklist.
 
 ## Rebuilding

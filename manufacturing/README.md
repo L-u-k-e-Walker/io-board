@@ -73,4 +73,4 @@ Copy these into the vendor's order form.
 | Solder mask, silkscreen | both sides, any colour |
 | Special features | none: no impedance control, blind or buried vias, castellations or edge plating |
 | Parts | 138 placements, all on the top side: 121 surface-mount, 17 through-hole (15 terminal blocks, the 5 V regulator, the Pico) |
-| Unique parts | 36 BOM lines |
+| Unique parts | 37 BOM lines |

@@ -30,7 +30,7 @@ one was chosen for a specific reason:
 | MAX31856MUD+ (U301, U302) | any thermocouple type, cold-junction compensation, fault detection | MAX31855 or MAX6675, which are different chips |
 | ISOW7741DFMR (U601) | isolated 3.3 V supply and SPI isolation in one; its outputs default high | ISOW7741**F**, whose outputs default low |
 | ISO6740DWR (U602) | four channels in the same direction, outputs default high | ISO6741 or ISO6742 (channels in the other direction), or the F version |
-| 74AHCT541 (U701) | AHCT inputs read the Pico's 3.3 V logic reliably at 5 V and feature `I_off` clamp-free inputs against USB back-powering into `+5V` | 74HC541 (may miss 3.3 V high), or 74HCT541 (back-powers unpowered `+5V`) |
+| 74AHCT541 (U701) | its TTL-level inputs read the Pico's 3.3 V logic at 5 V, and they have no clamp diode to the 5 V supply, so a Pico on USB alone can't back-power the unpowered 5 V rail | 74HC541, which may not see 3.3 V as high; 74HCT541, whose input clamps feed the unpowered 5 V rail |
 | AOD4184A (Q401-Q408) | fully on with a 5 V gate drive | parts specified only at 10 V gate drive |
 | MF-MSMF010-2 (F201, F202) | 100 mA hold current, rated for 60 V | a higher hold current, which weakens the sensor-supply protection |
 | SMCJ28A (D1) | unidirectional, 28 V standoff | SMCJ28**CA** (bidirectional), or a lower voltage |
