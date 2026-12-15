@@ -15,7 +15,8 @@
 #   - below the smallest break: that break's price x (break / q) ^ below_exponent.
 
 checked = "2026-12-14"
-quantities = [10, 100, 1000]
+quantities = [1, 5, 10, 100, 1000]   # finished boards wanted
+reference = 100                      # the order size for the "share" and "per board" columns
 
 # Below the smallest known break, ten times fewer parts cost about 26 % more each. The IC price
 # tables found (ADS1115, ISOW7741, ISO6740, MAX31856) rise 10-35 % per factor of ten.
@@ -27,6 +28,12 @@ below_exponent = 0.1
 # metre of boards ordered:
 per_m2 = [[0.3, 207.33], [1.0, 149.0]]
 below_exponent = 0.274   # the slope between those two points, continued for smaller orders
+# (The same table gives $8.00 for 5 and $14.00 for 10 boards of 100 x 100 mm: JLCPCB's prototype
+# offer for small boards, which doesn't apply to a board of this size, so it isn't used.)
+# JLCPCB's smallest order is 5 boards, 2 of them assembled ("minimum order of 2 assembled PCBs and
+# 3 bare PCBs", JLCPCB blog, https://jlcpcb.com/blog/low-volume-pcb-assembly, updated 2026-09-09).
+# A smaller order is priced as that minimum.
+min_order = 5
 # Above 1 m2 the price stays at $149/m2, although large orders usually cost less.
 # This board needs 1 oz inner copper and prefers ENIG. JLCPCB publishes no surcharge for either,
 # so this allowance is added to the bare-board price. It is an assumption, not a quote.
@@ -38,6 +45,8 @@ url = "https://pcbtools.eu/pcb-price-comparison"
 # JLCPCB Standard PCBA, parts on one side (help page last updated 2026-10-22).
 source = "JLCPCB PCB assembly price"
 url = "https://jlcpcb.com/help/article/pcb-assembly-price"
+# "The minimum order quantity is 2 boards." (https://jlcpcb.com/solutions/pcb-prototype-assembly)
+min_order = 2
 setup = 25.56                    # per order
 stencil = 8.21                   # per order
 feeder_per_unique_part = 1.53    # per order, per surface-mount BOM line ("feeder loading")
@@ -59,14 +68,16 @@ fixture = [[1, 16.42], [30, 24.63], [100, 41.04], [200, 82.09], [350, 123.13], [
 # ------------------------------------------------------------------ parts, most expensive first
 
 [parts."MAX31856MUD+T"]
-breaks = [[100, 7.4724], [1000, 6.80666]]
-source = "Digi-Key"
-url = "https://www.digikey.com/en/products/detail/maxim-integrated/MAX31856MUD-T/5050206"
+breaks = [[1, 11.17], [10, 8.743], [25, 8.138], [100, 7.4724], [1000, 6.80666]]
+source = "Mouser via Findchips (1-100), Digi-Key (1000)"
+url = "https://www.findchips.com/search/MAX31856MUD%2BT"
+# Digi-Key: https://www.digikey.com/en/products/detail/maxim-integrated/MAX31856MUD-T/5050206
 
 [parts."ADS1115IDGSR"]
-breaks = [[1000, 3.06]]
-source = "Octopart (price at 1000)"
-url = "https://octopart.com/part/texas-instruments/ADS1115IDGSR"
+breaks = [[1, 5.12], [10, 3.906], [1000, 3.06]]
+source = "Digi-Key (1-10, cut tape), Octopart (1000)"
+url = "https://www.digikey.com/en/products/detail/texas-instruments/ADS1115IDGSR/2231567"
+# Octopart: https://octopart.com/part/texas-instruments/ADS1115IDGSR
 
 [parts."1729128"]
 breaks = [[250, 0.72], [750, 0.59]]
@@ -83,9 +94,10 @@ same_as = "1729128"
 note = "no US-dollar listing found; priced like the 1729128 from the same series"
 
 [parts."R-78C5.0-1.0"]
-breaks = [[75, 9.12]]
-source = "Future Electronics"
-url = "https://www.futureelectronics.com/p/electromechanical--power-supplies--dc-dc/r-78c5-0-1-0-recom-9008672"
+breaks = [[1, 11.15], [5, 10.73], [75, 9.12]]
+source = "Digi-Key (1-5, Mexico store, US dollars), Future Electronics (75)"
+url = "https://www.digikey.com.mx/en/products/detail/recom-power/R-78C5-0-1-0/2652148"
+# Future: https://www.futureelectronics.com/p/electromechanical--power-supplies--dc-dc/r-78c5-0-1-0-recom-9008672
 
 [parts."ISOW7741DFMR"]
 breaks = [[1, 10.61], [10, 8.288], [25, 7.7068], [850, 5.14]]
@@ -108,8 +120,8 @@ source = "Digi-Key, via electronicsdatasheets.com"
 url = "https://www.electronicsdatasheets.com/parts/texas-instruments/ISO6740DWR"
 
 [parts."AOD4184A"]
-breaks = [[500, 0.38276], [2500, 0.30798]]
-source = "Digi-Key"
+breaks = [[1, 1.20], [10, 0.753], [500, 0.38276], [2500, 0.30798]]
+source = "Digi-Key (1-10 from its Brazil store, in US dollars)"
 url = "https://www.digikey.com/en/products/detail/alpha-omega-semiconductor-inc/AOD4184A/2353886"
 
 [parts."MF-MSMF010-2"]

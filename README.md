@@ -21,7 +21,7 @@ or lab experiment without a PLC.
 | **Outputs** | 8 × 24 V DC low-side switches, 2 A each (8 A total), with a flyback diode and LED on each |
 | **Controller** | Raspberry Pi Pico (RP2040) over USB, 16 of 26 GPIO in use. MicroPython firmware and PC tools included |
 | **Power** | one 24 V DC supply: 10 A fuse, surge clamp, reverse-polarity protection, on-board 5 V and isolated 3.3 V |
-| **Size** | 184 × 124 mm, 4 layers, 4 × M3 mounting holes, 5.08 mm screw terminals |
+| **Size** | 184 × 124 mm (7.24" × 4.88"), 4 layers, 4 × M3 mounting holes, 5.08 mm screw terminals |
 | **Channel counts** | set in one file, [`board.toml`](board.toml). The schematic, board, firmware pin map and pictures are all generated from it |
 
 > **Status: rev C has been designed, routed and checked, but not yet built.** It is ERC- and
@@ -44,7 +44,7 @@ Rev C is rev B downsized: the same circuits, firmware and PC tools, with fewer i
 - **2 current, 2 voltage and 2 thermocouple inputs**, and still 8 outputs (rev B had 8 of each).
 - **A smaller board:** 184 × 124 mm instead of 236 × 150 mm, 36 % less area. The Pico and the 5 V regulator moved into the top right, and the Pico's USB connector now sits at the right edge.
 - **No ADC ALERT lines and no Qwiic connector.** The firmware polls the ADCs, as it already could. 10 GPIO are free.
-- **About half the cost:** an estimated $72 a board at 100 boards, against $143 for rev B (see [What it costs](#what-it-costs)).
+- **About half the cost:** an estimated $71 a board at 100 boards, against about $143 for rev B (see [What it costs](#what-it-costs)).
 
 Rev B's own changes over rev A, all still here: 0-10 V inputs with a 24 V sensor supply on each
 terminal, isolated thermocouple inputs, channel counts in one config file (`board.toml`), and the
@@ -121,6 +121,7 @@ valves and relays connect directly.
 </p>
 
 Top copper is red, bottom copper blue (the ground pours on both are left out so the traces show).
+The dimension lines give the outer size: 7.24" × 4.88" (184 × 124 mm).
 The board is laid out in four areas:
 
 - **Top left: the inputs.** Each 4-20 mA column holds a terminal, two current limiters (SOT-223, with copper to spread their heat), the shunt, the filter and the clamp. Each 0-10 V column holds a terminal, the polyfuse, the divider, the filter and the clamp. Each kind has its ADC below it.
@@ -333,13 +334,18 @@ distributor catalog prices (December 2026). Assembly is costed with JLCPCB's pub
 <!-- cost:summary -->
 | Boards | Parts | Bare board | Assembly | **Per board** | Whole order |
 |---|---:|---:|---:|---:|---:|
-| 10 | $79 | $6 | $13 | **$98** | $983 |
-| 100 | $64 | $4 | $4 | **$72** | $7,174 |
+| 1¹ | $179 | $39 | $106 | **$324** | $324 |
+| 5 | $82 | $8 | $23 | **$112** | $560 |
+| 10 | $77 | $6 | $13 | **$95** | $954 |
+| 100 | $63 | $4 | $4 | **$71** | $7,121 |
 | 1,000 | $58 | $4 | $2 | **$65** | $64,578 |
+
+¹ JLCPCB's smallest order is 5 boards with 2 of them assembled, so 1 board costs that whole order, and you also get 1 more assembled board and 3 bare boards.
 <!-- /cost:summary -->
 
-Parts are most of it, and the two thermocouple converters are the largest single line.
-Shipping, import duties, tax and testing are not included, and a US assembler such as MacroFab
+From 5 boards up, parts are most of it, and the two thermocouple converters are the largest
+single line. A single board costs JLCPCB's whole minimum order, so ordering a few at once is much
+cheaper per board. Shipping, import duties, tax and testing are not included, and a US assembler such as MacroFab
 will likely cost more. [docs/cost.md](docs/cost.md) has the breakdown, what each channel adds,
 every part's price and source, and how to update the estimate.
 

@@ -212,25 +212,54 @@ def main():
     tht_mpns = {p.mpn for p in d.parts if joints[p.ref][1]}
     smt_lines = len(mpns - tht_mpns)
     ns = prices.data["quantities"]
+    ref = prices.data["reference"]
+    if ref not in ns:
+        sys.exit("docs/prices.toml: reference must be one of the quantities")
     pcb, asm = prices.data["pcb"], prices.data["assembly"]
 
+    # For n boards wanted: `built` boards are assembled and `made` bare boards are made, which is
+    # more than n when the order is below the assembler's minimums. Parts and assembly are per
+    # board built, the bare board per board made; `order` is the whole order and `total` is that
+    # order divided by the n boards wanted.
     res = {}
     for n in ns:
-        qty, unit, by_group = parts_cost(d, prices, n)
-        per_m2, board = bare_board(pcb, area_m2, n)
-        fees = assembly_fees(asm, n, smt, tht, smt_lines, area_cm2)
+        built = max(n, asm.get("min_order", 1))
+        made = max(built, pcb.get("min_order", 1))
+        qty, unit, by_group = parts_cost(d, prices, built)
+        per_m2, board = bare_board(pcb, area_m2, made)
+        fees = assembly_fees(asm, built, smt, tht, smt_lines, area_cm2)
         parts = sum(by_group.values())
         assembly = sum(fees.values())
-        res[n] = dict(qty=qty, unit=unit, by_group=by_group, per_m2=per_m2, board=board, fees=fees,
-                      parts=parts, assembly=assembly, total=parts + board + assembly,
-                      step=channel_step(d, prices, n))
+        order = (parts + assembly) * built + board * made
+        res[n] = dict(built=built, made=made, qty=qty, unit=unit, by_group=by_group, per_m2=per_m2,
+                      board=board, fees=fees, parts=parts, assembly=assembly, order=order,
+                      total=order / n, step=channel_step(d, prices, built))
 
-    mid = ns[len(ns) // 2]
+    def boards(k):
+        return f"{k:,} board" + ("" if k == 1 else "s")
+
+    def col(n, bare=False):
+        """Column heading for n boards wanted, saying so when the minimum order builds more."""
+        k, word = (res[n]["made"], "made") if bare else (res[n]["built"], "built")
+        return boards(n) + (f" ({k} {word})" if k != n else "")
+
+    small = [n for n in ns if res[n]["built"] > n or res[n]["made"] > n]
     blocks = {}
     blocks["summary"] = table(
         ["Boards", "Parts", "Bare board", "Assembly", "**Per board**", "Whole order"],
-        [[f"{n:,}", usd(r["parts"]), usd(r["board"]), usd(r["assembly"]), f"**{usd(r['total'])}**",
-          usd(r["total"] * n)] for n, r in res.items()])
+        [[f"{n:,}" + ("¹" if n in small else ""), usd(r["parts"] * r["built"] / n),
+          usd(r["board"] * r["made"] / n), usd(r["assembly"] * r["built"] / n),
+          f"**{usd(r['total'])}**", usd(r["order"])] for n, r in res.items()])
+    for n in small:
+        r = res[n]
+        more = [f"{r['built'] - n} more assembled board" + ("s" if r["built"] - n > 1 else "")
+                if r["built"] > n else "",
+                f"{r['made'] - r['built']} bare board" + ("s" if r["made"] - r["built"] > 1 else "")
+                if r["made"] > r["built"] else ""]
+        blocks["summary"] += (
+            f"\n¹ JLCPCB's smallest order is {r['made']} boards with {r['built']} of them assembled, so "
+            f"{boards(n)} {'costs' if n == 1 else 'cost'} that whole order, and you also get "
+            f"{' and '.join(m for m in more if m)}.\n")
 
     blocks["inputs"] = (
         f"Board: {w:g} × {h:g} mm ({area_cm2:.0f} cm²), {layers} layers. {len(d.parts)} parts on "
@@ -238,25 +267,28 @@ def main():
         f"{smt} surface-mount and {tht} hand-soldered joints per board. Prices checked "
         f"{prices.data['checked']}.\n")
 
+    base = GROUPS["base"] if d.qwiic else GROUPS["base"].replace(", I²C pull-ups and Qwiic", " and I²C pull-ups")
     blocks["groups"] = table(
-        ["What it's for"] + [f"{n:,} boards" for n in ns] + [f"Share at {mid:,}"],
-        [[GROUPS[g] if d.qwiic or g != "base" else GROUPS[g].replace(", I²C pull-ups and Qwiic", " and I²C pull-ups")]
+        ["What it's for"] + [col(n) for n in ns] + [f"Share at {ref:,}"],
+        [[base if g == "base" else GROUPS[g]]
          + [usd(res[n]["by_group"][g], 2) for n in ns]
-         + [f"{100 * res[mid]['by_group'][g] / res[mid]['parts']:.0f} %"]
-         for g in sorted(GROUPS, key=lambda g: (-res[mid]["by_group"][g], g)) if res[mid]["by_group"][g]]
+         + [f"{100 * res[ref]['by_group'][g] / res[ref]['parts']:.0f} %"]
+         for g in sorted(GROUPS, key=lambda g: (-res[ref]["by_group"][g], g)) if res[ref]["by_group"][g]]
         + [["**All parts**"] + [f"**{usd(res[n]['parts'], 2)}**" for n in ns] + ["100 %"]])
 
     blocks["channels"] = table(
-        ["One more or one fewer"] + [f"{n:,} boards" for n in ns],
+        ["One more or one fewer"] + [col(n) for n in ns],
         [[label] + [usd(res[n]["step"][key], 2) for n in ns]
-         for key, attr, label in CHANNELS if key in res[mid]["step"]])
+         for key, attr, label in CHANNELS if key in res[ref]["step"]])
 
-    by_cost = sorted(mpns, key=lambda m: (-res[mid]["qty"][m] * res[mid]["unit"][m], m))  # MPN breaks ties
+    def line_cost(n, m):
+        return res[n]["qty"][m] * res[n]["unit"][m]
+    by_cost = sorted(mpns, key=lambda m: (-line_cost(ref, m), m))       # MPN breaks ties
     value = {p.mpn: p.value for p in d.parts}
-    blocks["top"] = f"The most expensive BOM lines, at {mid:,} boards:\n\n" + table(
+    blocks["top"] = f"The most expensive BOM lines, at {ref:,} boards:\n\n" + table(
         ["Part", "Per board", "Cost per board", "Share of parts"],
-        [[f"{value[m]} `{m}`", res[mid]["qty"][m], usd(res[mid]["qty"][m] * res[mid]["unit"][m], 2),
-          f"{100 * res[mid]['qty'][m] * res[mid]['unit'][m] / res[mid]['parts']:.0f} %"] for m in by_cost[:6]])
+        [[f"{value[m]} `{m}`", res[ref]["qty"][m], usd(line_cost(ref, m), 2),
+          f"{100 * line_cost(ref, m) / res[ref]['parts']:.0f} %"] for m in by_cost[:6]])
 
     rows = []
     for m in by_cost:
@@ -264,29 +296,32 @@ def main():
         src = f"[{e['source']}]({e['url']})"
         if used != m:
             src = f"as {used}: {prices.parts[m]['note']}"
-        rows.append([f"{value[m]} `{m}`", res[mid]["qty"][m]]
+        rows.append([f"{value[m]} `{m}`", res[ref]["qty"][m]]
                     + [unit_usd(res[n]["unit"][m]) for n in ns]
-                    + [usd(res[mid]["qty"][m] * res[mid]["unit"][m], 2), src])
+                    + [usd(line_cost(ref, m), 2), src])
     blocks["parts"] = table(
-        ["Part", "Per board"] + [f"Each, at {n:,}" for n in ns] + [f"Per board, at {mid:,}", "Source"],
+        ["Part", "Per board"]
+        + [f"Each, at {n:,}" + (f" ({res[n]['built']} built)" if res[n]["built"] != n else "") for n in ns]
+        + [f"Per board, at {ref:,}", "Source"],
         rows, ["---", "---:"] + ["---:"] * len(ns) + ["---:", "---"])
 
     blocks["pcb"] = table(
-        [""] + [f"{n:,} boards" for n in ns],
-        [["Area ordered"] + [f"{area_m2 * n:.2f} m²" for n in ns],
+        [""] + [col(n, bare=True) for n in ns],
+        [["Area ordered"] + [f"{area_m2 * res[n]['made']:.2f} m²" for n in ns],
          ["JLCPCB 4-layer price per m²"] + [usd(res[n]["per_m2"]) for n in ns],
          [f"Plus {100 * pcb['options_allowance']:.0f} % for 1 oz inner copper and ENIG"]
          + [usd(res[n]["board"] - res[n]["board"] / (1 + pcb["options_allowance"]), 2) for n in ns],
-         ["**Bare board, per board**"] + [f"**{usd(res[n]['board'], 2)}**" for n in ns]])
+         ["**Bare board, per board made**"] + [f"**{usd(res[n]['board'], 2)}**" for n in ns]])
 
     def rates(key, joints):
-        return ", ".join(f"${tier(asm[key], joints * n):.4f}" for n in ns)
+        return ", ".join(f"${tier(asm[key], joints * res[n]['built']):.4f}" for n in ns)
     labels = {
         "fixed": f"Setup, stencil and placement check "
                  f"(${asm['setup'] + asm['stencil'] + asm['confirm_placement']:.2f} per order)",
         "feeders": f"Feeder loading ({smt_lines} surface-mount part types × "
                    f"${asm['feeder_per_unique_part']:.2f}, per order)",
-        "fixtures": "Fixtures (" + ", ".join(usd(tier(asm["fixture"], n), 2) for n in ns) + " per order)",
+        "fixtures": "Fixtures (" + ", ".join(usd(tier(asm["fixture"], res[n]["built"]), 2) for n in ns)
+                    + " per order)",
         "hand": f"Hand-soldering labour (${asm['hand_solder_labor']:.2f} per order)",
         "large": f"Large-board surcharge (${asm['large_size_fee']:.2f} per order)",
         "smt": f"Surface-mount joints ({smt} per board, at {rates('smt_joint', smt)} each)",
@@ -294,17 +329,17 @@ def main():
         "packing": "Packing",
     }
     blocks["assembly"] = table(
-        ["Per board"] + [f"{n:,} boards" for n in ns],
+        ["Per board built"] + [col(n) for n in ns],
         [[labels[k]] + [usd(res[n]["fees"][k], 2) for n in ns] for k in labels if k in res[ns[0]]["fees"]]
-        + [["**Assembly, per board**"] + [f"**{usd(res[n]['assembly'], 2)}**" for n in ns]])
+        + [["**Assembly, per board built**"] + [f"**{usd(res[n]['assembly'], 2)}**" for n in ns]])
 
     fill(DOC, blocks)
     fill(README, {"summary": blocks["summary"]})
     print(f"{w:g} x {h:g} mm, {len(d.parts)} parts, {smt} SMT + {tht} THT joints")
     for n, r in res.items():
-        print(f"{n:>5} boards: parts {usd(r['parts'], 2):>9}  board {usd(r['board'], 2):>7}  "
-              f"assembly {usd(r['assembly'], 2):>7}  = {usd(r['total'], 2):>9} per board, "
-              f"{usd(r['total'] * n):>9} the order")
+        print(f"{n:>5} boards ({r['built']} built, {r['made']} made): parts {usd(r['parts'], 2):>8}  "
+              f"board {usd(r['board'], 2):>7}  assembly {usd(r['assembly'], 2):>7} per board built  "
+              f"-> {usd(r['total'], 2):>9} per board wanted, {usd(r['order']):>9} the order")
     print(f"wrote {DOC.relative_to(ROOT)} and the README table")
 
 
