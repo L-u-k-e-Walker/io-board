@@ -1,4 +1,4 @@
-"""io-board rev B design model, built from board.toml.
+"""io-board design model, built from board.toml.
 
 Every part on the board, the net on each of its pins, and the Pico GPIO map come from here.
 The schematic (gen_schematic.py), the board (gen_board.py), the BOM, the readable schematic
@@ -232,7 +232,8 @@ def load_config(path=CONFIG):
     opt = cfg.get("options", {})
     return dict(n_cur=int(ch.get("current", 0)), n_volt=int(ch.get("voltage", 0)),
                 n_tc=int(ch.get("thermocouple", 0)), n_out=int(ch.get("outputs", 0)),
-                alerts=bool(opt.get("adc_alert_pins", True)), qwiic=bool(opt.get("qwiic", True)))
+                alerts=bool(opt.get("adc_alert_pins", True)), qwiic=bool(opt.get("qwiic", True)),
+                rev=str(cfg.get("board", {}).get("rev", "B")))
 
 
 def check_counts(d):

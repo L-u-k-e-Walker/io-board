@@ -1,4 +1,4 @@
-"""Generate the placed (unrouted) rev B board from the design model and the schematic's netlist.
+"""Generate the placed (unrouted) board from the design model and the schematic's netlist.
 
 Run:  /usr/bin/python3 tools/gen_board.py            -> routing/io_board_placed.kicad_pcb
 
@@ -176,21 +176,25 @@ def silkscreen(b, d, L):
     text(b, "+24V   GND", j1, yb - 8.7, 0.8)
     # section titles
     titles = []
+    # with fewer than four columns the long titles overhang their channels: the pin legends
+    # at the terminals already say what each pin is
     if L.cur_x:
-        titles.append(text(b, "4-20 mA INPUTS  (+ LOOP+ / - SIG-)", (L.cur_x[0] + L.cur_x[-1]) / 2, 50.0, 1.1))
+        t = "4-20 mA INPUTS  (+ LOOP+ / - SIG-)" if len(L.cur_x) >= 4 else "4-20 mA INPUTS"
+        titles.append(text(b, t, (L.cur_x[0] + L.cur_x[-1]) / 2, 50.0, 1.1))
     if L.volt_x:
-        titles.append(text(b, "0-10 V INPUTS  (GND / SIG / +24V SENSOR SUPPLY, 100 mA EACH)",
-                           (L.volt_x[0] + L.volt_x[-1]) / 2, 33.0, 1.1))
+        t = ("0-10 V INPUTS  (GND / SIG / +24V SENSOR SUPPLY, 100 mA EACH)" if len(L.volt_x) >= 4
+             else "0-10 V INPUTS")
+        titles.append(text(b, t, (L.volt_x[0] + L.volt_x[-1]) / 2, 33.0, 1.1))
     if L.out_x:
         titles.append(text(b, "24 V OUTPUTS  (LOW-SIDE SWITCH, 2 A EACH)",
-                           (L.out_x[0] + L.out_x[-1]) / 2, 113.0, 1.1))
+                           (L.out_x[0] + L.out_x[-1]) / 2, 113.0 - L.dy, 1.1))
     for t in titles:                          # with only a channel or two, a centred title can overhang
         keep_on_board(t, L.W)
     if L.has_iso:
-        bx, by = L.barrier_x, LY.BARRIER_Y
+        bx, by = L.barrier_x, L.barrier_y
         e = LY.BARRIER_W / 2 - 0.3            # silk lines just inside the copper-free strip
         if bx >= 50.0:                        # a narrow island has no room for its title
-            text(b, "THERMOCOUPLES (ISOLATED)", bx - 18.0, 117.5, 1.1)
+            text(b, "THERMOCOUPLES (ISOLATED)", bx - 18.0, 117.5 - L.dy, 1.1)
         # the isolators straddle the strip: break the horizontal lines around their bodies
         gaps = sorted((L.pos[r][0] - w, L.pos[r][0] + w) for r in L.pos if r.startswith("U60")
                       for w in [7.0 if r == "U601" else 5.8])
@@ -211,9 +215,12 @@ def silkscreen(b, d, L):
     if d.qwiic:
         x, y, _ = L.pos["J501"]
         text(b, "QWIIC I2C", x - 5.2, y, 0.8, angle=90)
-    text(b, f"IO-BOARD  REV {d.rev}", L.W - 40.0, 82.0, 2.0, bold=True)
-    text(b, d.title.replace(" I/O Board (Pico USB)", ""), L.W - 40.0, 86.0, 0.9)
-    text(b, "Raspberry Pi Pico  -  USB at the left edge", L.W - 40.0, 88.2, 0.9)
+    # board title: in the compact plan, under the Pico group; otherwise right of the Pico
+    tx, ty = (L.W - 34.0, 52.0) if L.compact else (L.W - 40.0, 82.0)
+    text(b, f"IO-BOARD  REV {d.rev}", tx, ty, 2.0, bold=True)
+    text(b, d.title.replace(" I/O Board (Pico USB)", ""), tx, ty + 4.0, 0.9)
+    edge = "right" if L.compact else "left"
+    text(b, f"Raspberry Pi Pico  -  USB at the {edge} edge", tx, ty + 6.2, 0.9)
 
 
 def main():

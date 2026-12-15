@@ -1,4 +1,4 @@
-"""Board geometry for rev B: outline, isolation barrier, channel columns, and every part's position.
+"""Board geometry: outline, isolation barrier, channel columns, and every part's position.
 
 Units are mm, origin at the board's top-left corner, y pointing down (KiCad's convention).
 Rotations are KiCad's: degrees, counter-clockwise as seen from the top.
@@ -15,6 +15,18 @@ Floor plan (8 of each channel type):
     | isolated: MAX31856 x8         ;   |   AOD4184A outputs        fuse, TVS     |
     | TC1 ... TC8 terminals         ;   | OUT1 ............ OUT8      24V IN      |  bottom edge
     +------------------------------------------------------------------------------+
+
+Compact floor plan (used automatically when the top edge leaves room, e.g. rev C, 2/2/2/8):
+
+    +------------------------------------------------------------------+
+    | I1 I2  V1 V2  inputs        |  PS1  [Pico, USB out the right edge] |
+    | ADCs                        |                                    |
+    |~~barrier~~~~~~~~~~~ 74HCT541                                     |
+    | TC1 TC2 (isolated) ; OUT1 ............ OUT8      fuse, TVS, 24V IN |
+    +------------------------------------------------------------------+
+
+The Pico and the 5 V regulator move into the empty top right, and everything below them moves
+up by COMPACT_SHIFT, so the board is 26 mm shorter.
 
 The thermocouple section sits in the bottom-left corner, separated from everything else by a
 4.5 mm copper-free strip on every layer (the barrier). Only the isolators cross it.
@@ -37,6 +49,8 @@ ADC_HALF_W = 5.3 + 0.5        # an ADC with its pull-up and bypass cap either si
 ISO6740_X0, ISO6740_PITCH = 40.0, 18.0   # chip-select isolators along the barrier, after U601 at x = 20
 ISOW_RIGHT = 26.5             # right edge of U601 and its capacitors
 ISO6740_HALF_W = 5.5          # an ISO6740 with its capacitors
+PICO_GROUP_W = 66.0           # compact plan: room the Pico (USB over the right edge) and PS1 need
+COMPACT_SHIFT = 26.0          # compact plan: how far the lower half moves up
 
 
 class Layout:
@@ -61,8 +75,12 @@ class Layout:
         top_right = (self.volt_x[-1] + 8.16) if n_volt else ((self.cur_x[-1] + 5.62) if n_cur else 100.0)
         bottom_right = self.j1_cx - 2.54 + 17.0 + 3.4        # TVS D1 courtyard
         self.W = float(math.ceil(max(top_right + 7.84, bottom_right + 3.14, 150.0)))
-        self.H = H
-        self.term_y_bot = H - TERM_INSET_BOTTOM
+        # compact plan when the Pico and regulator fit to the right of the top-edge inputs
+        self.compact = self.W - (top_right + 7.84) >= PICO_GROUP_W
+        self.dy = COMPACT_SHIFT if self.compact else 0.0
+        self.H = H - self.dy
+        self.barrier_y = BARRIER_Y - self.dy
+        self.term_y_bot = self.H - TERM_INSET_BOTTOM
         self.pos = {}
         self._place()
 
@@ -73,7 +91,7 @@ class Layout:
     def iso_rect(self):
         """The isolated island (inside the barrier strip)."""
         h = BARRIER_W / 2
-        return [(0.0, BARRIER_Y + h), (self.barrier_x - h, BARRIER_Y + h),
+        return [(0.0, self.barrier_y + h), (self.barrier_x - h, self.barrier_y + h),
                 (self.barrier_x - h, self.H), (0.0, self.H)]
 
     def main_poly(self):
@@ -82,23 +100,23 @@ class Layout:
             return self.outline()
         h = BARRIER_W / 2
         return [(0.0, 0.0), (self.W, 0.0), (self.W, self.H), (self.barrier_x + h, self.H),
-                (self.barrier_x + h, BARRIER_Y - h), (0.0, BARRIER_Y - h)]
+                (self.barrier_x + h, self.barrier_y - h), (0.0, self.barrier_y - h)]
 
     def barrier_poly(self):
         h = BARRIER_W / 2
         bx = self.barrier_x
-        return [(0.0, BARRIER_Y - h), (bx + h, BARRIER_Y - h), (bx + h, self.H), (bx - h, self.H),
-                (bx - h, BARRIER_Y + h), (0.0, BARRIER_Y + h)]
+        return [(0.0, self.barrier_y - h), (bx + h, self.barrier_y - h), (bx + h, self.H), (bx - h, self.H),
+                (bx - h, self.barrier_y + h), (0.0, self.barrier_y + h)]
 
     def in_iso(self, x, y):
-        return self.has_iso and x < self.barrier_x and y > BARRIER_Y
+        return self.has_iso and x < self.barrier_x and y > self.barrier_y
 
     def holes(self):
         i = HOLE_INSET
         return [(i, i), (self.W - i, i), (i, self.H - i), (self.W - i, self.H - i)]
 
     def fiducials(self):
-        return [(4.0, 50.0), (self.W - 4.0, 50.0), (round(self.W * 0.63, 1), 90.0)]
+        return [(4.0, 50.0), (self.W - 4.0, 50.0), (round(self.W * 0.63, 1), 90.0 - self.dy)]
 
     # ------------------------------------------------------------------ placement
     def put(self, ref, x, y, rot=0):
@@ -138,7 +156,7 @@ class Layout:
             used = [xs[ch - 1] for kind_ch in a["inputs"] if kind_ch for ch in [kind_ch[1]]]
             x = sum(used) / len(used)
             y = 56.0 if a["kind"] == "cur" else 40.0
-            if a["kind"] == "cur":
+            if a["kind"] == "cur" and not self.compact:
                 # The current ADCs' row runs just above the regulator: step one aside if it would
                 # land on it (e.g. ADC 2 reading only channels 5-6).
                 lo = PS1_POS[0] + PS1_COURT_X[0] - ADC_HALF_W
@@ -149,25 +167,38 @@ class Layout:
             self.put(f"C{500 + k}", x + 4.5, y + 0.5, 90)
             if a["alert"]:
                 self.put(f"R{500 + k}", x - 4.5, y + 0.5, 90)
-        self.put("R511", 45.0, 62.5, 0)
-        self.put("R512", 45.0, 64.5, 0)
         if d.qwiic:
             self.put("J501", self.W - 4.4, 75.0, 90)
         # ---- power and Pico
         px, py, prot = PICO
+        if self.compact:
+            # The rev B group turned 180 degrees (USB out the right edge) into the top-right corner.
+            # Each part keeps its offset from the Pico, rotated; PS1 sits 4 mm lower than that,
+            # clear of the Pico's pin row.
+            px, py, prot = self.W - 26.0, 20.0, -90
+            def grp(x, y):
+                return px - (x - PICO[0]), py - (y - PICO[1])
+            self.put("R511", *grp(45.0, 62.5), 180)
+            self.put("R512", *grp(45.0, 64.5), 180)
+            self.put("D2", *grp(8.0, 62.5), 180)
+            ps_x, ps_y = px - (PS1_POS[0] - PICO[0]), py - (PS1_POS[1] - PICO[1]) + 4.0
+        else:
+            self.put("R511", 45.0, 62.5, 0)
+            self.put("R512", 45.0, 64.5, 0)
+            self.put("D2", 8.0, 62.5, 0)
+            ps_x, ps_y = PS1_POS
         self.put("U1", px, py, prot)
-        self.put("PS1", *PS1_POS, 0)
-        self.put("C2", 57.0, 68.5, 0)
-        self.put("C3", 63.5, 68.5, 0)
-        self.put("D2", 8.0, 62.5, 0)
+        self.put("PS1", ps_x, ps_y, 0)
+        self.put("C2", ps_x - 1.0, ps_y + 5.5, 0)
+        self.put("C3", ps_x + 5.5, ps_y + 5.5, 0)
         j1x = self.j1_cx - 2.54
         yb = self.term_y_bot
         self.put("J1", j1x, yb, 0)
         self.put("F1", j1x + 2.5, yb - 12.0, 0)
         self.put("C1", j1x + 8.0, yb - 24.5, 0)
         self.put("D1", j1x + 17.0, yb - 12.5, 90)
-        self.put("D3", j1x + 11.5, 106.0, 0)
-        self.put("R1", j1x + 11.5, 109.0, 0)
+        self.put("D3", j1x + 11.5, 106.0 - self.dy, 0)
+        self.put("R1", j1x + 11.5, 109.0 - self.dy, 0)
         # ---- outputs (rev A channel layout) and their buffer(s)
         for i, cx in enumerate(self.out_x, 1):
             self.put(r("out", i, "terminal"), cx - 2.54, yb, 0)
@@ -182,13 +213,13 @@ class Layout:
             bx = sum(xs) / len(xs) - 27.5 if len(xs) == 8 else xs[0] + 18.0
             # with very few outputs, stay left of the power LED (D3, R1) and keep room for C701/R701
             bx = min(bx, self.j1_cx - 2.54 - 1.0)
-            self.put(f"U{701 + k}", bx, 103.0, -90)
-            self.put(f"C{701 + k}", bx + 8.5, 106.5, 90)
+            self.put(f"U{701 + k}", bx, 103.0 - self.dy, -90)
+            self.put(f"C{701 + k}", bx + 8.5, 106.5 - self.dy, 90)
         if d.n_out:
-            self.put("R701", self.pos["U701"][0] + 8.5, 101.0, 90)
+            self.put("R701", self.pos["U701"][0] + 8.5, 101.0 - self.dy, 90)
         # ---- isolation: isolators straddle the barrier, side 1 up, side 2 down
         if self.has_iso:
-            yb_ = BARRIER_Y
+            yb_ = self.barrier_y
             self.put("U601", 20.0, yb_, -90)
             self.put("C603", 14.92, yb_ - 6.7, 180)      # 10 nF right at VDD / GND1
             self.put("C602", 14.92, yb_ - 8.3, 180)

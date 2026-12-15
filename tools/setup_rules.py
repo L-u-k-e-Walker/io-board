@@ -1,4 +1,4 @@
-"""Net classes and design rules for rev B: io_board.kicad_pro and io_board.kicad_dru.
+"""Net classes and design rules: io_board.kicad_pro and io_board.kicad_dru.
 
 Run with any Python 3.11+:  python3 tools/setup_rules.py
 
@@ -110,7 +110,7 @@ def main():
     r["min_copper_edge_clearance"] = 0.3
     r["min_hole_clearance"] = 0.25
     r["min_hole_to_hole"] = 0.25
-    # Rev B uses the KiCad 10 library footprints unmodified, so the library checks stay on.
+    # The board uses the KiCad 10 library footprints unmodified, so the library checks stay on.
     sev = ds["rule_severities"]
     sev["lib_footprint_issues"] = "warning"
     sev["lib_footprint_mismatch"] = "warning"

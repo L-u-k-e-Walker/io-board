@@ -197,8 +197,8 @@ def _pinmap_for(**counts):
 
 
 class OtherConfigTest(BoardTest):
-    """Same tests on a 4 + 4 + 4 + 4 board without ALERT lines."""
-    pinmap = _pinmap_for(n_cur=4, n_volt=4, n_tc=4, n_out=4, alerts=False)
+    """Same tests on rev B's 8 + 8 + 8 + 8 board with ALERT lines (board.toml holds rev C)."""
+    pinmap = _pinmap_for(n_cur=8, n_volt=8, n_tc=8, n_out=8, alerts=True, qwiic=True)
 
 
 if __name__ == "__main__":

@@ -50,7 +50,7 @@ footprint, populate (1 / 0) and MPN.
    layers, which are all in the zip.
 2. Upload **`io_board_BOM.csv`**. It has the manufacturer and MPN that turnkey orders need.
 3. Upload **`io_board_pos.csv`** as the centroid file. It is in mm, with designators, X, Y,
-   rotation and side, which is what PCBWay asks for. It also lists the 35 through-hole parts;
+   rotation and side, which is what PCBWay asks for. It also lists the 17 through-hole parts;
    leave them in, and PCBWay will handle them as a through-hole step.
 4. Set 4 layers, 1.6 mm, inner copper 1 oz, then wait for the engineering review and the parts
    quote.

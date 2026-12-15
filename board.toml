@@ -1,4 +1,4 @@
-# io-board rev B: the one file to edit to change how many channels of each kind the board has.
+# io-board rev C: the one file to edit to change how many channels of each kind the board has.
 #
 # After editing, regenerate everything (schematic, board, routing, fab files, images, firmware pin map):
 #     tools/build.sh
@@ -7,14 +7,18 @@
 #   * Pico GPIO:     2 (I2C) + 3 (SPI, if any thermocouples) + thermocouples (one chip select each)
 #                    + outputs + 1 (output enable, if any outputs) + 1 per ADC (ALERT/RDY, optional)
 #                    <= 26
-# The counts below (8 of each, with ALERT lines) use all 26 GPIO.
+# Rev B (tag rev-B) was 8/8/8/8 with ALERT lines and Qwiic, using all 26 GPIO.
+# Rev C below is a downsized board: 2/2/2/8, no ALERT lines, no Qwiic.
+
+[board]
+rev = "C"          # printed on the silkscreen, schematic title block and firmware INFO
 
 [channels]
-current = 8        # 4-20 mA loop inputs. 2-pos terminal: LOOP+ (24 V via 30 mA limiter), SIG- (to shunt)
-voltage = 8        # 0-10 V sensor inputs. 3-pos terminal: +24V (100 mA polyfuse), SIG, GND
-thermocouple = 8   # galvanically isolated MAX31856 inputs (any type: B E J K N R S T). 2-pos terminal: TC-, TC+
+current = 2        # 4-20 mA loop inputs. 2-pos terminal: LOOP+ (24 V via 30 mA limiter), SIG- (to shunt)
+voltage = 2        # 0-10 V sensor inputs. 3-pos terminal: +24V (100 mA polyfuse), SIG, GND
+thermocouple = 2   # galvanically isolated MAX31856 inputs (any type: B E J K N R S T). 2-pos terminal: TC-, TC+
 outputs = 8        # 24 V low-side switched outputs, 2 A each. 2-pos terminal: +24V, OUT (switched to GND)
 
 [options]
-adc_alert_pins = true   # wire each ADS1115 ALERT/RDY pin to a GPIO (conversion-ready interrupts); costs 1 GPIO per ADC
-qwiic = true            # 4-pin JST-SH (Qwiic / STEMMA QT) connector for adding more I2C devices
+adc_alert_pins = false  # wire each ADS1115 ALERT/RDY pin to a GPIO (conversion-ready interrupts); costs 1 GPIO per ADC
+qwiic = false           # 4-pin JST-SH (Qwiic / STEMMA QT) connector for adding more I2C devices

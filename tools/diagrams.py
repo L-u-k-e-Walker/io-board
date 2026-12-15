@@ -228,10 +228,11 @@ def wiring(d):
     for hx, hy in L.holes():
         s.add(f"<circle cx='{X(hx)}' cy='{Y(hy)}' r='{1.6 * k}' fill='white' stroke='#1b3a24'/>")
     # isolated island
-    bx, by, hw = L.barrier_x, LY.BARRIER_Y, LY.BARRIER_W / 2
+    bx, by, hw = L.barrier_x, L.barrier_y, LY.BARRIER_W / 2
     s.box(X(1.2), Y(by + hw), (bx - hw - 1.2) * k, (L.H - by - hw - 1.2) * k, fill="#3c4f6e", stroke="#d1b3e0",
           r=8, width=2, dash="8 5")
-    s.text(X(bx / 2), Y(by + 10), "ISOLATED THERMOCOUPLE ISLAND", 13, "#ead7f5", "middle", "bold")
+    island = "ISOLATED THERMOCOUPLE ISLAND" if bx >= 70 else "ISOLATED\nTHERMOCOUPLE\nISLAND"
+    s.text(X(bx / 2), Y(by + 8), island, 13, "#ead7f5", "middle", "bold")
 
     def tb(xs, y, top):
         """Terminal block with screws at the given x positions (mm), pad row y (mm)."""
@@ -262,22 +263,31 @@ def wiring(d):
     for i, cx in enumerate(L.out_x):
         s.text(X(cx), Y(L.term_y_bot - 6.4), f"OUT{i + 1}", 11, "white", "middle", "bold")
     s.text(X(L.j1_cx), Y(L.term_y_bot - 6.4), "+ 24V IN −", 11, "white", "middle", "bold")
-    s.text(X((L.cur_x[0] + L.cur_x[-1]) / 2), Y(22.5), "4-20 mA INPUTS:  + loop power out,  − loop current in",
-           13, "white", "middle")
-    s.text(X((L.volt_x[0] + L.volt_x[-1]) / 2), Y(22.5), "0-10 V INPUTS:  GND,  SIG,  +24V sensor supply",
-           13, "white", "middle")
+    cur_t, volt_t = ("4-20 mA INPUTS:  + loop power out,  − loop current in",
+                     "0-10 V INPUTS:  GND,  SIG,  +24V sensor supply")
+    if len(L.cur_x) >= 4 and len(L.volt_x) >= 4:       # each caption centred over its own channels
+        s.text(X((L.cur_x[0] + L.cur_x[-1]) / 2), Y(22.5), cur_t, 13, "white", "middle")
+        s.text(X((L.volt_x[0] + L.volt_x[-1]) / 2), Y(22.5), volt_t, 13, "white", "middle")
+    else:                                               # few channels: both captions, left-aligned
+        if L.cur_x:
+            s.text(X(3), Y(22.5), cur_t, 13, "white")
+        if L.volt_x:
+            s.text(X(3), Y(27.0), volt_t, 13, "white")
     s.text(X((L.out_x[0] + L.out_x[-1]) / 2), Y(L.term_y_bot - 13),
            "OUTPUTS:  left +24V,  right SW (switched to 0 V when on)", 13, "white", "middle")
     # Pico, Qwiic
     px, py, _ = L.pos["U1"]
     s.box(X(px - 25.5), Y(py - 10.5), 51 * k, 21 * k, fill="#3a9a4a", stroke="#1b5e20", r=4)
     s.text(X(px), Y(py + 1.5), "Raspberry Pi Pico", 15, "white", "middle", "bold")
-    s.box(X(0) - 20, Y(py) - 14, 28, 28, fill="#cfd8dc", stroke="#607d8b", r=3)
-    qx, qy, _ = L.pos["J501"]
-    s.box(X(qx) - 12, Y(qy) - 22, 24, 44, fill="#eceff1", stroke="#607d8b", r=2)
-    s.text(X(qx) - 20, Y(qy) + 4, "Qwiic", 12, "white", "end", "bold")
-    s.text(X(L.W / 2 + 40), Y(66), f"IO-BOARD REV {d.rev}", 20, "white", "middle", "bold")
-    s.text(X(L.W / 2 + 40), Y(73), f"{L.W:.0f} x {L.H:.0f} mm", 14, "#d0e8d6", "middle")
+    usb_x = X(L.W) + 20 if L.compact else X(0) - 20          # USB end of the Pico, past the edge
+    s.box(usb_x - 28 if L.compact else usb_x, Y(py) - 14, 28, 28, fill="#cfd8dc", stroke="#607d8b", r=3)
+    if d.qwiic:
+        qx, qy, _ = L.pos["J501"]
+        s.box(X(qx) - 12, Y(qy) - 22, 24, 44, fill="#eceff1", stroke="#607d8b", r=2)
+        s.text(X(qx) - 20, Y(qy) + 4, "Qwiic", 12, "white", "end", "bold")
+    tx, ty = (L.W - 34.0, 52.0) if L.compact else (L.W / 2 + 40, 66.0)
+    s.text(X(tx), Y(ty), f"IO-BOARD REV {d.rev}", 20, "white", "middle", "bold")
+    s.text(X(tx), Y(ty + 7), f"{L.W:.0f} x {L.H:.0f} mm", 14, "#d0e8d6", "middle")
 
     # ---- field devices, top: transmitter on I1, 0-10 V sensor on V1
     (p_plus, p_minus) = cur[0]
@@ -287,13 +297,14 @@ def wiring(d):
     s.text(72, 212, "+", 18, RED, "end", weight="bold")
     s.text(208, 204, "−", 18, BLACK, weight="bold")
     (v0, vs, v24) = volt[0]
-    s.block(520, 70, 250, 106, "3-wire 0-10 V sensor", "powered by the board\ne.g. humidity, position", BLUE)
-    s.line([(560, 176), (560, 244), (v0[0], 244), (v0[0], v0[1])], BLACK, 3)
+    vb = min(520, vs[0] - 102)                    # the sensor box sits above V1 (x = 520 on rev B)
+    s.block(vb, 70, 250, 106, "3-wire 0-10 V sensor", "powered by the board\ne.g. humidity, position", BLUE)
+    s.line([(vb + 40, 176), (vb + 40, 244), (v0[0], 244), (v0[0], v0[1])], BLACK, 3)
     s.line([(vs[0], 176), (vs[0], vs[1])], BLUE, 3)
-    s.line([(730, 176), (730, 210), (v24[0], 210), (v24[0], v24[1])], RED, 3)
-    s.text(554, 200, "0V", 13, BLACK, "end", "bold")
+    s.line([(vb + 210, 176), (vb + 210, 210), (v24[0], 210), (v24[0], v24[1])], RED, 3)
+    s.text(vb + 34, 200, "0V", 13, BLACK, "end", "bold")
     s.text(vs[0] + 6, 200, "SIG", 13, BLUE, weight="bold")
-    s.text(736, 200, "+24V", 13, RED, weight="bold")
+    s.text(vb + 216, 200, "+24V", 13, RED, weight="bold")
     s.text(1090, 96, "Loops and sensors are powered", 15, BLUE, "middle", "bold")
     s.text(1090, 116, "by the board: no extra supply.", 15, BLUE, "middle", "bold")
     s.text(1090, 140, "4-20 mA: limited to 30 mA per loop.\n0-10 V: 100 mA resettable fuse\non each sensor supply.",
@@ -314,18 +325,20 @@ def wiring(d):
     s.text(446, bot - 66, "+24V", 13, RED, weight="bold")
     s.text(566, bot - 40, "SW", 13, BLACK, weight="bold")
     (jp, jm) = j1
-    s.block(1000, bot, 230, 90, "24 V DC supply", "≥ total load + 1.5 A", RED, "#fdf0f0")
+    sb = min(1000, jp[0] - 40)                    # the supply box sits under J1 (x = 1000 on rev B)
+    s.block(sb, bot, 230, 90, "24 V DC supply", "≥ total load + 1.5 A", RED, "#fdf0f0")
     s.line([(jp[0], jp[1]), (jp[0], bot)], RED, 3)
-    s.line([(jm[0], jm[1]), (jm[0], bot - 34), (1180, bot - 34), (1180, bot)], BLACK, 3)
+    s.line([(jm[0], jm[1]), (jm[0], bot - 34), (sb + 180, bot - 34), (sb + 180, bot)], BLACK, 3)
     s.text(jp[0] - 8, bot - 14, "+V", 14, RED, "end", "bold")
-    s.text(1186, bot - 40, "0V", 14, BLACK, weight="bold")
+    s.text(sb + 186, bot - 40, "0V", 14, BLACK, weight="bold")
     s.text(670, bot + 134, "Every output has a flyback diode and a status LED: inductive loads are fine.  "
            "2 A per output, about 8 A for all of them together (10 A fuse).", 13, MUTED, "middle")
     s.text(670, bot + 154, "Thermocouples sit on the isolated island: a probe touching grounded metal "
            "does not disturb the other channels.", 13, MUTED, "middle")
     # PC
-    s.block(20, Y(py) + 90, 150, 90, "PC / laptop", "USB to the\nPico's micro-B", INK)
-    s.line([(95, Y(py) + 90), (95, Y(py)), (X(0) - 20, Y(py))], INK, 4)
+    pc_x = usb_x + 60 if L.compact else 20
+    s.block(pc_x, Y(py) + 90, 150, 90, "PC / laptop", "USB to the\nPico's micro-B", INK)
+    s.line([(pc_x + 75, Y(py) + 90), (pc_x + 75, Y(py)), (usb_x, Y(py))], INK, 4)
     return s
 
 

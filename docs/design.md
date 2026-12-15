@@ -4,7 +4,7 @@ Background for people changing the board. For what it does and how to use it, se
 
 ## How the design is generated
 
-Rev B is generated from [`board.toml`](../board.toml) by scripts, so a change of channel counts
+The board is generated from [`board.toml`](../board.toml) by scripts, so a change of channel counts
 rebuilds everything consistently:
 
 1. **`design.py`** builds the design model: every part, the net on each of its pins, and the GPIO allocation. It checks the counts against the ADC addresses and the Pico's 26 GPIO, and writes `firmware/pinmap.py`.
@@ -20,28 +20,31 @@ rebuilds everything consistently:
 (`render_layout.py`), the diagrams (`diagrams.py`) and the schematic sheets (`schematic.py`, checked
 against the netlist).
 
-## Layout notes (rev B)
+## Layout notes (rev C)
 
-- **Floor plan** (`layout.py`): 4-20 mA inputs top left, 0-10 V inputs top right, the isolated thermocouple section bottom left, outputs and power entry bottom right. The channel pitches are 11 mm (current, thermocouple), 16 mm (voltage) and 13 mm (outputs). The board is 150 mm tall and as wide as the channels need, 236 mm for 8/8/8/8.
+- **Floor plan** (`layout.py`): 4-20 mA inputs top left, 0-10 V inputs to their right, the isolated thermocouple section bottom left, outputs and power entry bottom right. The channel pitches are 11 mm (current, thermocouple), 16 mm (voltage) and 13 mm (outputs). The board is as wide as the channels need.
+  - **Classic plan** (rev B, 8/8/8/8): the Pico lies across the middle with its USB end over the left edge, and the board is 150 mm tall.
+  - **Compact plan** (rev C, 2/2/2/8): when the inputs leave at least 66 mm free at the right of the top edge, the Pico (USB over the right edge), the 5 V regulator, the VSYS diode and the I²C pull-ups move there, turned 180° as a group, and everything below them moves up 26 mm. The board is 124 mm tall. `layout.py` picks the plan by itself, so rev B's placement is unchanged.
+  - Rev C is 184 × 124 mm: the eight outputs and the thermocouple section set the width.
 - **Isolation barrier:**
   - A 4.5 mm copper-free rule area on all four layers separates the thermocouple section from the rest. The island is wide enough for its thermocouple columns and for every isolator, whichever is larger.
   - A DRC rule keeps every isolated net 4 mm from all other copper on every layer.
-  - Only the isolators bridge the strip: the ISOW7741 and the ISO6740s, whose pad rows are 7.3 mm apart.
+  - Only the isolators bridge the strip: the ISOW7741 and the ISO6740, whose pad rows are 7.3 mm apart.
   - The inner planes are split the same way: In1 carries GND and GND_ISO, and In2 carries +24V and +3V3_ISO.
 - **Isolated supply** (ISOW7741, following TI's layout guidance): each 10 nF 0402 bypass capacitor sits within about 1 mm of its pin, with 1 µF and 47 µF next to it. Ferrite beads separate the converter's output from the island's 3.3 V and ground, to keep its switching noise out of the thermocouple inputs.
 - **Power copper** is placed by script before autorouting and is locked (`preroute.py`). The outputs and the power entry keep rev A's geometry:
   - **Outputs:** drain to terminal is 2.5 mm, drain to flyback diode 2.0 mm. Each source drops to the GND plane through a 1.0 mm track and 3 vias. Each flyback cathode reaches the +24 V plane through 2 vias.
   - **Input:** VIN_RAW is 5 mm wide from J1 to F1. +24 V runs 3 mm wide to C1 and D1, with 9 vias (0.8 mm, 0.4 mm drill) into the +24 V plane.
   - **ADS1115 ground pins** drop to a via under the package through a 0.24 mm stub. The stub runs between the 0.35 mm pads of pins 2 and 4, and 0.24 mm keeps the 0.2 mm clearance.
-- **Autorouting** used Freerouting 2.6.0 on F.Cu and B.Cu only, with no vias in or touching pads. It left 0 connections unrouted, after a 4-minute route and 35 minutes of optimisation.
-- **Neck repair:** Freerouting narrowed 33 short runs where traces enter the ADCs' 0.5 mm-pitch pins. `fix_necks.py` re-routed 30 of them at full width onto the pad axis, keeping each repair only if DRC stays clean. The other three (five short segments, the longest 1.55 mm) stay 0.187 mm wide, above the 0.15 mm DRC minimum and MacroFab's 5 mil (0.127 mm).
-- **Ground pours** on F.Cu and B.Cu (GND on the main area, GND_ISO on the island) are stitched to In1 by 349 + 23 vias on a 7 mm grid. F.Cu has no copper between the Pico's pin rows, where the module's underside test pads sit.
-- **Thermal reliefs:** where tracks pass on both sides of an SMD pad on a pour, `postroute.py` adds a short stub from the pad into the pour so it connects with two spokes. One pad needed this (C368). The Pico's and PS1's ground pins also land on the In1 plane, so one spoke on an outer layer is allowed for them.
+- **Autorouting** used Freerouting 2.6.0 on F.Cu and B.Cu only, with no vias in or touching pads. It left 0 connections unrouted, after a 14-second route and 2 minutes of optimisation (rev B took 4 and 35 minutes).
+- **Neck repair:** Freerouting narrowed 11 short runs where traces enter fine-pitch pins. `fix_necks.py` re-routed 9 of them at full width onto the pad axis, keeping each repair only if DRC stays clean. The other two, both on the isolated SPI clock (four segments, the longest 0.29 mm), stay 0.187 mm wide, above the 0.15 mm DRC minimum and MacroFab's 5 mil (0.127 mm).
+- **Ground pours** on F.Cu and B.Cu (GND on the main area, GND_ISO on the island) are stitched to In1 by 241 + 23 vias on a 7 mm grid. F.Cu has no copper between the Pico's pin rows, where the module's underside test pads sit.
+- **Thermal reliefs:** where tracks pass on both sides of an SMD pad on a pour, `postroute.py` adds a short stub from the pad into the pour so it connects with two spokes. No pad on rev C needed this (one did on rev B). The Pico's and PS1's ground pins also land on the In1 plane, so one spoke on an outer layer is allowed for them.
 - **CCR heat spreading:** each NSI45030AZ tab has a copper zone, about 114 mm² on the high side and 76 mm² on the low side.
   - The worst sustained fault is LOOP+ shorted to GND: 24 V × 30 mA = 0.72 W in the high-side CCR.
   - The datasheet gives RθJA = 131 °C/W at 100 mm² of 1 oz copper, so Tj is about ambient + 95 °C.
   - That is within the part's 954 mW rating (derate 7.6 mW/°C) up to about 55 °C ambient. The CCR's negative temperature coefficient also lowers the current as it heats.
-- **Silkscreen:** every terminal is labelled on the front, screw by screw. The barrier is outlined, with the lines broken where the isolators straddle it. 280 of 282 references found a clean spot; D425 and D427 (output LEDs) are hidden and remain on the assembly drawing.
+- **Silkscreen:** every terminal is labelled on the front, screw by screw. The barrier is outlined, with the lines broken where the isolators straddle it. All 138 references found a clean spot. With fewer than four channels of a kind, the input section titles are shortened so they don't overhang their columns.
 - **Custom DRC rules** (`setup_rules.py`, written to `io_board.kicad_dru`):
   - isolated nets keep 4 mm from all other copper
   - terminal-block courtyards may overlap, because the bodies are 0.76-0.84 mm apart by design
@@ -52,16 +55,16 @@ against the netlist).
 
 - **ERC:** 0 violations (`fab/io_board_erc.rpt`).
 - **DRC** (zones refilled, all severities, schematic parity): 0 violations, 0 unconnected, 0 parity issues (`fab/io_board_drc.rpt`).
-- **Schematic against the model:** `gen_schematic.py` matches every pin in KiCad's netlist to the design model, and `schematic.py` checks the README sheets the same way (845 pins on 282 parts).
+- **Schematic against the model:** `gen_schematic.py` matches every pin in KiCad's netlist to the design model, and `schematic.py` checks the README sheets the same way (423 pins on 138 parts).
 - **Drill files** were re-read with an independent parser and match the board hole for hole:
-  - PTH: 0.3 mm ×559, 0.4 mm ×53, 1.0 mm ×43, 1.3 mm ×74.
+  - PTH: 0.3 mm ×388, 0.4 mm ×53, 1.0 mm ×43, 1.3 mm ×32.
   - NPTH: 3.2 mm ×4.
   - All 11 Gerber layers carry their X2 file function and are complete.
-- **BOM:** 37 lines, 282 parts; every footprint's value, MPN and package matches its line.
-- **XYRS:** 282 placements, 247 SMT and 35 through-hole.
+- **BOM:** 36 lines, 138 parts; every footprint's value, MPN and package matches its line.
+- **XYRS:** 138 placements, 121 SMT and 17 through-hole.
 - **CCR pinout:** NSI45030AZT1G (onsemi CASE 318E style 2) has pin 1 = anode, pin 2/tab = cathode, pin 3 = NC, which matches the SOT-223-3_TabPin2 footprint.
-- **Firmware:** 30 end-to-end tests run the unchanged firmware against simulated ADS1115 and MAX31856 chips (`host/test_sim.py`), on this board and on a 4/4/4/4 variant.
-- **Other channel counts:** fifteen combinations, from 1/1/1/1 to 8/8/8/8 and including 16/0/0/8 and 12/4/4/4, generate an ERC-clean schematic and a placed board with no courtyard, clearance or edge violations. Only 8/8/8/8 has been routed.
+- **Firmware:** 30 end-to-end tests run the unchanged firmware against simulated ADS1115 and MAX31856 chips (`host/test_sim.py`), on this board and on rev B's 8/8/8/8 with ALERT lines.
+- **Other channel counts:** fifteen combinations, from 1/1/1/1 to 8/8/8/8 and including 16/0/0/8 and 12/4/4/4, generate an ERC-clean schematic and a placed board with no courtyard, clearance or edge violations. After the compact plan was added, the combinations that use it (1/1/1/1, 2/2/2/2, 0/8/8/8, 8/0/8/8, 0/0/8/8, 4/0/0/8) were placed and checked again, with the Qwiic connector on. Two have been routed: 8/8/8/8 (rev B) and 2/2/2/8 (rev C).
 - **Reproducibility:** rebuilding with `REUSE_SES=1 tools/build.sh` gives the same placement, routing and silkscreen, and DRC stays clean. The files still differ in git: KiCad gives every item a new random ID, and its multi-threaded zone filler can change a pour's area by a few hundredths of a mm².
 
 ## Files

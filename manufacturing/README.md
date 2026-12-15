@@ -62,15 +62,15 @@ Copy these into the vendor's order form.
 | Option | Value |
 |---|---|
 | Layers | **4**: F.Cu (top), In1 (GND plane, split off for the isolated ground), In2 (+24 V plane, split off for the isolated 3.3 V), B.Cu (bottom) |
-| Size | 236.1 × 150.1 mm, single board, not panelised |
+| Size | 184.1 × 124.1 mm, single board, not panelised |
 | Thickness | 1.6 mm |
 | Material | FR-4, standard Tg |
 | Copper weight | **1 oz (35 µm) on all four layers.** The design assumes it: the inner +24 V plane carries up to 8 A of output current. Many fabs default to 0.5 oz inner copper on 4-layer boards, so select 1 oz inner explicitly. |
-| Smallest track / gap | 0.25 mm / 0.2 mm almost everywhere. The minimums are a few 0.187 mm necks at ADC pins and the ADC's own 0.15 mm pad gaps (7.4 / 5.9 mil, standard at every fab) |
+| Smallest track / gap | 0.25 mm / 0.2 mm almost everywhere. The minimums are a few 0.187 mm necks at fine-pitch pins and the ADC's own 0.15 mm pad gaps (7.4 / 5.9 mil, standard at every fab) |
 | Smallest hole | 0.3 mm drill (vias with a 0.6 mm pad) |
-| Holes | 729 plated (0.3-1.3 mm), 4 non-plated 3.2 mm mounting holes |
+| Holes | 516 plated (0.3-1.3 mm), 4 non-plated 3.2 mm mounting holes |
 | Surface finish | ENIG preferred (flat pads suit the 0.5 mm-pitch ADC and 0.65 mm-pitch converter packages); lead-free HASL also works |
 | Solder mask, silkscreen | both sides, any colour |
 | Special features | none: no impedance control, blind or buried vias, castellations or edge plating |
-| Parts | 282 placements, all on the top side: 247 surface-mount, 35 through-hole (33 terminal blocks, the 5 V regulator, the Pico) |
-| Unique parts | 37 BOM lines |
+| Parts | 138 placements, all on the top side: 121 surface-mount, 17 through-hole (15 terminal blocks, the 5 V regulator, the Pico) |
+| Unique parts | 36 BOM lines |

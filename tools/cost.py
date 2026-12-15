@@ -240,7 +240,8 @@ def main():
 
     blocks["groups"] = table(
         ["What it's for"] + [f"{n:,} boards" for n in ns] + [f"Share at {mid:,}"],
-        [[GROUPS[g]] + [usd(res[n]["by_group"][g], 2) for n in ns]
+        [[GROUPS[g] if d.qwiic or g != "base" else GROUPS[g].replace(", I²C pull-ups and Qwiic", " and I²C pull-ups")]
+         + [usd(res[n]["by_group"][g], 2) for n in ns]
          + [f"{100 * res[mid]['by_group'][g] / res[mid]['parts']:.0f} %"]
          for g in sorted(GROUPS, key=lambda g: (-res[mid]["by_group"][g], g)) if res[mid]["by_group"][g]]
         + [["**All parts**"] + [f"**{usd(res[n]['parts'], 2)}**" for n in ns] + ["100 %"]])

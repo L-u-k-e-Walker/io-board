@@ -1,4 +1,4 @@
-"""Write io_board.kicad_sch (rev B) from the design model, then check it with KiCad.
+"""Write io_board.kicad_sch from the design model, then check it with KiCad.
 
 Run:  python3 tools/gen_schematic.py          (any Python 3.11+; needs kicad-cli for the checks)
 

@@ -347,30 +347,6 @@
         "pattern": "/V2_PWR"
       },
       {
-        "netclass": "Mid",
-        "pattern": "/V3_PWR"
-      },
-      {
-        "netclass": "Mid",
-        "pattern": "/V4_PWR"
-      },
-      {
-        "netclass": "Mid",
-        "pattern": "/V5_PWR"
-      },
-      {
-        "netclass": "Mid",
-        "pattern": "/V6_PWR"
-      },
-      {
-        "netclass": "Mid",
-        "pattern": "/V7_PWR"
-      },
-      {
-        "netclass": "Mid",
-        "pattern": "/V8_PWR"
-      },
-      {
         "netclass": "Plane",
         "pattern": "/GND_ISO"
       },

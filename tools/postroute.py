@@ -1,4 +1,4 @@
-"""Finishing pass after autorouting (rev B): thermal copper, ground pours, stitching, silkscreen.
+"""Finishing pass after autorouting: thermal copper, ground pours, stitching, silkscreen.
 
 Run:  /usr/bin/python3 tools/postroute.py routing/io_board_routed.kicad_pcb io_board.kicad_pcb
 

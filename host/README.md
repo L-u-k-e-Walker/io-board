@@ -40,15 +40,12 @@ python host/iob.py raw "READ TC"            # send any firmware command, print t
 4-20 mA:
   I1       4.000 mA
   I2       6.000 mA
-  ...
 0-10 V:
   V1        0.500 V
   V2        1.750 V
-  ...
 Thermocouple:
   TC1        20.00 C   cold junction 24.75 C
   TC2        70.00 C   cold junction 24.75 C
-  ...
 Outputs (enabled): 1:off 2:off 3:ON  4:off 5:off 6:off 7:off 8:off
 ```
 
@@ -80,12 +77,12 @@ If a script switches outputs, set the watchdog. Then a crashed script or a pulle
 
 ```sh
 python host/sim.py
-# Simulated io-board rev B on /dev/pts/5
-#   8 x 4-20 mA, 8 x 0-10 V, 8 x thermocouple, 8 x output
+# Simulated io-board rev C on /dev/pts/5
+#   2 x 4-20 mA, 2 x 0-10 V, 2 x thermocouple, 8 x output
 # Try:  python host/iob.py -p /dev/pts/5 watch      (Ctrl-C here stops the simulator)
 ```
 
-Then use any `iob.py` command with that port in a second terminal. The simulator runs the unchanged firmware files, with only MicroPython's `machine` module replaced. It models the ADS1115 and MAX31856 at register level, including the board's shunts, dividers and input clamps. The tests use it to check readings against the simulated sensors, calibration, open and unpowered thermocouples, a missing ADC, the outputs and watchdog, streaming, error replies and CSV logging, on the 8/8/8/8 board and on a 4/4/4/4 variant:
+Then use any `iob.py` command with that port in a second terminal. The simulator runs the unchanged firmware files, with only MicroPython's `machine` module replaced. It models the ADS1115 and MAX31856 at register level, including the board's shunts, dividers and input clamps. The tests use it to check readings against the simulated sensors, calibration, open and unpowered thermocouples, a missing ADC, the outputs and watchdog, streaming, error replies and CSV logging, on this board (rev C) and on rev B's 8/8/8/8 with ALERT lines:
 
 ```sh
 python -m unittest host/test_sim.py -v

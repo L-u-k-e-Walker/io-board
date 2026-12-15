@@ -2,7 +2,7 @@
 
 The Pico runs a small command loop. The PC sends one line of text, and the board answers with one line of JSON. [`host/iob.py`](../host/iob.py) is the PC side: it reads, watches, logs to CSV and switches outputs. [`host/sim.py`](../host/sim.py) runs this same firmware on a PC against simulated chips, so you can try all of it without a board.
 
-**Status:** the firmware passes 30 tests against the simulator ([`host/test_sim.py`](../host/test_sim.py)), for both the 8/8/8/8 board and a 4/4/4/4 variant. It has not run on a built board yet.
+**Status:** the firmware passes 30 tests against the simulator ([`host/test_sim.py`](../host/test_sim.py)), for both this board (rev C, 2/2/2/8) and rev B's 8/8/8/8. It has not run on a built board yet.
 
 ## Files
 
@@ -22,7 +22,7 @@ The Pico runs a small command loop. The PC sends one line of text, and the board
    mpremote cp firmware/drivers.py firmware/ioboard.py firmware/pinmap.py firmware/main.py :
    mpremote reset
    ```
-3. **Check it.** Run `python host/iob.py info`. It should list four ADCs (`adcs_found: [72, 73, 74, 75]`, which are 0x48–0x4B) and an empty `errors` list.
+3. **Check it.** Run `python host/iob.py info`. It should list two ADCs (`adcs_found: [72, 73]`, which are 0x48 and 0x49) and an empty `errors` list.
 
 `mpremote` still works while `main.py` is running: it interrupts the program with Ctrl-C. To stop the firmware from starting at power-up, delete it with `mpremote rm :main.py`.
 
@@ -63,8 +63,8 @@ A value the board couldn't read comes back as `null`. For example, a current or 
 
 - **Power-up:** every output starts off, and the outputs are enabled (`EN` = 1). The watchdog and streaming are off.
 - **Thermocouples:** every channel starts as type K with the 60 Hz filter. The settings are not saved, so send `TCTYPE` and `MAINS` after each power-up, or change the defaults in `MAX31856.__init__`. Each converter runs continuously (one conversion every 100–200 ms, including the open-circuit check), so a read returns the latest result.
-- **Speed:** one ADC conversion takes about 8 ms at 128 samples/s. A full `READ` of 16 analog channels takes about 150 ms, so `STREAM` faster than about 200 ms doesn't give new values.
-- **Calibration:** `CAL I 3 1.002 -0.015` sets channel I3 to read 1.002 × reading − 0.015 mA. The values survive power cycles (`cal.json` on the Pico). `CAL I 3 1 0` clears it.
+- **Speed:** one ADC conversion takes about 8 ms at 128 samples/s. A full `READ` of rev C's 4 analog channels takes about 40 ms (rev B's 16 take about 150 ms), so `STREAM` faster than about 50 ms doesn't give new values.
+- **Calibration:** `CAL I 2 1.002 -0.015` sets channel I2 to read 1.002 × reading − 0.015 mA. The values survive power cycles (`cal.json` on the Pico). `CAL I 3 1 0` clears it.
 - **Pin map:** `pinmap.py` is generated from `board.toml`. If you change the channel counts there, run `tools/build.sh` and copy the new `pinmap.py` to the Pico. The other firmware files stay the same.
 
 ## Using it from Python on the Pico

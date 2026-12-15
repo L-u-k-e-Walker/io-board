@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Whole rev B flow, board.toml -> MacroFab package:
+# Whole flow, board.toml -> MacroFab package:
 #   design.py --pinmap   check board.toml, print the GPIO map, write firmware/pinmap.py
 #   setup_rules.py       net classes and custom rules -> io_board.kicad_pro, io_board.kicad_dru
 #   gen_schematic.py     io_board.kicad_sch from the model, checked against KiCad's netlist + ERC

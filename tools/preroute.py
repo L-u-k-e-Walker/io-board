@@ -1,4 +1,4 @@
-"""Hand-designed copper for the high-current paths, plus keepouts, before autorouting (rev B).
+"""Hand-designed copper for the high-current paths, plus keepouts, before autorouting.
 
 Run:  /usr/bin/python3 tools/preroute.py routing/io_board_placed.kicad_pcb \
           routing/io_board_prerouted.kicad_pcb routing/io_board.dsn
@@ -113,8 +113,9 @@ def keepouts(b):
     xs, ys = zip(*(ku.xy(p.GetPosition()) for p in pico.Pads()))
     if (max(ys) - min(ys)) > (max(xs) - min(xs)):     # pin rows run vertically
         x0, x1, y0, y1 = min(xs) + 1.4, max(xs) - 1.4, max(0.6, min(ys) - 1.0), max(ys) + 1.0
-    else:                                             # rows run horizontally (USB to the left)
-        x0, x1, y0, y1 = max(0.6, min(xs) - 1.0), max(xs) + 1.0, min(ys) + 1.4, max(ys) - 1.4
+    else:                                             # rows run horizontally (USB at an edge)
+        w = ku.xy(b.GetBoardEdgesBoundingBox().GetEnd())[0]
+        x0, x1, y0, y1 = max(0.6, min(xs) - 1.0), min(w - 0.6, max(xs) + 1.0), min(ys) + 1.4, max(ys) - 1.4
     ku.rule_area(b, "pico_underside", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [pcbnew.F_Cu])
 
 

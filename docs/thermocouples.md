@@ -1,12 +1,12 @@
 # Reading thermocouples
 
-Rev B reads thermocouples directly. It has eight 2-wire inputs, **TC1-TC8**, on an isolated
+Rev C reads thermocouples directly. It has two 2-wire inputs, **TC1-TC2**, on an isolated
 section at the bottom left of the board. Each input has its own MAX31856 converter. The
 converter measures the thermocouple voltage and its own temperature (the cold junction),
 applies the conversion for the type you set, and reports °C.
 
 This page covers wiring, settings, faults, accuracy and grounding. The last part covers 4-20 mA
-temperature transmitters. Those still suit RTDs, rigs that need more than eight temperatures,
+temperature transmitters. Those still suit RTDs, rigs that need more temperatures than the board has inputs,
 and rev A boards, which have no thermocouple inputs.
 
 ## Wiring
@@ -39,7 +39,7 @@ not saved, so send them after each power-up:
 
 ```
 python host/iob.py tctype K            # all channels
-python host/iob.py tctype T --ch 3     # one channel
+python host/iob.py tctype T --ch 2     # one channel
 python host/iob.py mains 50            # 50 Hz mains (Europe, most of Asia); 60 in the Americas
 ```
 
@@ -92,13 +92,13 @@ covers only the current and voltage inputs.
 
 - **The section is isolated** from the rest of the board, the 24 V supply and the PC. An
   ISOW7741 carries the SPI bus across and powers the section from its built-in DC-DC converter.
-  Two ISO6740s carry the other chip selects. A 4.5 mm copper-free strip on every layer surrounds
+  An ISO6740 carries the second chip select. A 4.5 mm copper-free strip on every layer surrounds
   the section, and design rules keep its copper 4 mm from everything else. This is functional
   isolation, which breaks ground loops. It is not a safety barrier, so keep thermocouples away
   from mains voltages.
 - **Grounded-junction probes are fine.** A probe welded to a grounded vessel pulls the whole
   section to that vessel's voltage, and nothing else on the board notices.
-- **The eight channels share one isolated ground**, so they are not isolated from each other.
+- **The channels share one isolated ground**, so they are not isolated from each other.
   Several grounded probes on the same metal are fine. If grounded probes touch metal at
   different voltages, for example two separately earthed skids, or a heater element, use
   insulated-junction probes. Otherwise expect offsets or `OVER_UNDER_VOLTAGE` faults.
@@ -113,18 +113,19 @@ covers only the current and voltage inputs.
 
 Set `thermocouple` in [`board.toml`](../board.toml), then rebuild. The GPIO budget and the
 limits are in the README under [Changing the channel counts](../README.md#changing-the-channel-counts).
-Only the 8/8/8/8 board is routed and checked; any other count must be routed and checked
-before you order it.
+Two counts are routed and checked: 2/2/2/8 (rev C) and 8/8/8/8 (rev B, under the `rev-B` tag).
+Any other count must be routed and checked before you order it. Rev B has eight thermocouple
+inputs.
 
 ## 4-20 mA temperature transmitters
 
 A **2-wire temperature transmitter** sits between the sensor and the board. It turns
-temperature into a 4-20 mA loop that a current input (I1-I8) powers and reads like any other
+temperature into a 4-20 mA loop that a current input (I1, I2) powers and reads like any other
 transmitter. One transmitter uses one current input. Use one when:
 
 - **The sensor is an RTD** (Pt100/Pt1000). The board has no RTD inputs, and the same
   transmitters accept RTDs.
-- **You need more than eight temperatures.**
+- **You need more temperatures than there are thermocouple inputs**, and have a current input spare. For many more, rev B (eight of each) or a custom `board.toml` fits better.
 - **The run is long or electrically noisy.** A 4-20 mA loop on ordinary copper cable is far less
   sensitive to interference than a thermocouple's microvolts.
 - **The board is rev A**, which has no thermocouple inputs.
@@ -185,7 +186,7 @@ from iob import IOBoard
 
 T_LOW, T_HIGH = 0.0, 400.0            # the range set in the transmitter
 with IOBoard() as b:
-    ma = b.read()["I"][2]             # input I3
+    ma = b.read()["I"][1]             # input I2
 if ma is None:   print("no reading from the ADC")
 elif ma > 20.5:  print("sensor open / burnout")
 elif ma < 3.8:   print("loop broken or transmitter fault")
