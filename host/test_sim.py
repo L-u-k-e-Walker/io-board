@@ -269,6 +269,29 @@ class BoardTest(unittest.TestCase):
         finally:
             self.w.missing_adc.discard(addr)
 
+    def test_missing_adc_at_boot(self):
+        addr = self.w.pm.ADCS[0][0]
+        saved = {k: sys.modules.get(k) for k in ("pinmap", "machine", "drivers", "ioboard", "main")}
+        sb = sim.SimBoard(self.w.pm, missing_adc={addr})
+        b = iob.IOBoard(sb.port, timeout=5)
+        try:
+            info = b.info()
+            self.assertNotIn(addr, info["adcs_found"])
+            self.assertNotIn(addr, info["i2c_scan"])
+            self.assertTrue(any(f"0x{addr:02x}" in e for e in info["errors"]))
+        finally:
+            b.close()
+            for fd in (sb.master, sb.slave):
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+            for k, v in saved.items():
+                if v is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = v
+
     def test_csv_log(self):
         with tempfile.TemporaryDirectory() as td:
             path = pathlib.Path(td) / "log.csv"
@@ -291,7 +314,7 @@ def _pinmap_for(**counts):
 
 
 class OtherConfigTest(BoardTest):
-    """Same tests on rev B's 8 + 8 + 8 + 8 board with ALERT lines (board.toml holds rev C)."""
+    """Same tests on rev B's 8 + 8 + 8 + 8 board with ALERT lines (board.toml holds rev D)."""
     pinmap = _pinmap_for(n_cur=8, n_volt=8, n_tc=8, n_out=8, alerts=True, qwiic=True)
 
 

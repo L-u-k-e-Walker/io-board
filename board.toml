@@ -1,4 +1,4 @@
-# io-board rev C: the one file to edit to change how many channels of each kind the board has.
+# io-board rev D: the one file to edit to change how many channels of each kind the board has.
 #
 # After editing, regenerate everything (schematic, board, routing, fab files, images, firmware pin map):
 #     tools/build.sh
@@ -8,10 +8,10 @@
 #                    + outputs + 1 (output enable, if any outputs) + 1 per ADC (ALERT/RDY, optional)
 #                    <= 26
 # Rev B (tag rev-B) was 8/8/8/8 with ALERT lines and Qwiic, using all 26 GPIO.
-# Rev C below is a downsized board: 2/2/2/8, no ALERT lines, no Qwiic.
+# Rev D below keeps the 2/2/2/8 channel counts (no ALERT lines, no Qwiic) with rev D fixes.
 
 [board]
-rev = "C"          # printed on the silkscreen, schematic title block and firmware INFO
+rev = "D"          # printed on the silkscreen, schematic title block and firmware INFO
 
 [channels]
 current = 2        # 4-20 mA loop inputs. 2-pos terminal: LOOP+ (24 V via 30 mA limiter), SIG- (to shunt)

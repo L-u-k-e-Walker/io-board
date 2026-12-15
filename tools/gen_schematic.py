@@ -304,7 +304,7 @@ def sections(d, place):
                       "Terminal: pin 1 = TC-, pin 2 = TC+. The whole section floats; all channels share GND_ISO",
                       [col(refs("tc", n)) for n in range(1, d.n_tc + 1)]))
     if d.n_out:
-        right.append(("OUTPUTS: 74HCT541 gate buffer (OE_N pulled up: off at boot), AOD4184A low-side switches",
+        right.append(("OUTPUTS: 74AHCT541 gate buffer (OE_N pulled up: off at boot), AOD4184A low-side switches",
                       "Terminal: pin 1 = +24V, pin 2 = OUT (switched to GND). LED lights when the output is on",
                       [col(refs("buf"))] + [col(refs("out", n)) for n in range(1, d.n_out + 1)]))
     return left, right

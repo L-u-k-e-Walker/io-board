@@ -36,6 +36,8 @@ class ADS1115:
             # Hi_thresh MSB = 1, Lo_thresh MSB = 0 turns ALERT/RDY into a conversion-ready pin
             self._write(self.REG_LO, 0x0000)
             self._write(self.REG_HI, 0x8000)
+        else:
+            self._read(self.REG_CONFIG)
 
     def _write(self, reg, value):
         self.i2c.writeto_mem(self.addr, reg, bytes([(value >> 8) & 0xFF, value & 0xFF]))

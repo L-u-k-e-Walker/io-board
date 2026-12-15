@@ -2,7 +2,7 @@
 
 The Pico runs a small command loop. The PC sends one line of text, and the board answers with one line of JSON. [`host/iob.py`](../host/iob.py) is the PC side: it reads, watches, logs to CSV and switches outputs. [`host/sim.py`](../host/sim.py) runs this same firmware on a PC against simulated chips, so you can try all of it without a board.
 
-**Status:** the firmware passes 38 tests against the simulator ([`host/test_sim.py`](../host/test_sim.py)), for both this board (rev C, 2/2/2/8) and rev B's 8/8/8/8. It has not run on a built board yet.
+**Status:** the firmware passes 40 tests against the simulator ([`host/test_sim.py`](../host/test_sim.py)), for both this board (rev D, 2/2/2/8) and rev B's 8/8/8/8. It has not run on a built board yet.
 
 ## Files
 

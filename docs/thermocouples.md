@@ -1,6 +1,6 @@
 # Reading thermocouples
 
-Rev C reads thermocouples directly. It has two 2-wire inputs, **TC1-TC2**, on an isolated
+Rev D reads thermocouples directly. It has two 2-wire inputs, **TC1-TC2**, on an isolated
 section at the bottom left of the board. Each input has its own MAX31856 converter. The
 converter measures the thermocouple voltage and its own temperature (the cold junction),
 applies the conversion for the type you set, and reports °C.
@@ -114,7 +114,7 @@ covers only the current and voltage inputs.
 
 Set `thermocouple` in [`board.toml`](../board.toml), then rebuild. The GPIO budget and the
 limits are in the README under [Changing the channel counts](../README.md#changing-the-channel-counts).
-Two counts are routed and checked: 2/2/2/8 (rev C) and 8/8/8/8 (rev B, under the `rev-B` tag).
+Two counts are routed and checked: 2/2/2/8 (rev D) and 8/8/8/8 (rev B, under the `rev-B` tag).
 Any other count must be routed and checked before you order it. Rev B has eight thermocouple
 inputs.
 

@@ -156,9 +156,9 @@ def planes(b, L):
 def silkscreen(b, d, L):
     yb = L.term_y_bot
     for i, cx in enumerate(L.cur_x, 1):                  # pin 2 = LOOP+ (left), pin 1 = SIG- (right)
-        text(b, f"I{i}", cx, 12.3, 1.0)
-        text(b, "+", cx - 2.54, 12.3, 1.2, thick=0.2)
-        text(b, "-", cx + 2.54, 12.3, 1.2, thick=0.2)
+        text(b, f"I{i}", cx, 11.88, 0.80)
+        text(b, "+", cx - 2.54, 11.88, 0.90, thick=0.16)
+        text(b, "-", cx + 2.54, 11.88, 0.90, thick=0.16)
     for i, cx in enumerate(L.volt_x, 1):                 # pins left to right: GND, SIG, +24V
         text(b, "GND", cx - 5.08, 12.2, 0.8)
         text(b, "SIG", cx, 12.2, 0.8)

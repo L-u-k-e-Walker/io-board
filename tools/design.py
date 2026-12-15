@@ -31,6 +31,7 @@ MAX_PER_KIND = 16
 CAT = {
     # resistors
     "R_100R": ("Device:R", "100R", "Resistor_SMD:R_0603_1608Metric", "Yageo", "RC0603FR-07100RL", "Res 100R 1% 0603"),
+    "R_220R": ("Device:R", "220R", "Resistor_SMD:R_0603_1608Metric", "Yageo", "RC0603FR-07220RL", "Res 220R 1% 0603"),
     "R_1k": ("Device:R", "1k", "Resistor_SMD:R_0603_1608Metric", "Yageo", "RC0603FR-071KL", "Res 1k 1% 0603"),
     "R_4k7": ("Device:R", "4.7k", "Resistor_SMD:R_0603_1608Metric", "Yageo", "RC0603FR-074K7L", "Res 4.7k 1% 0603"),
     "R_10k": ("Device:R", "10k", "Resistor_SMD:R_0603_1608Metric", "Yageo", "RC0603FR-0710KL", "Res 10k 1% 0603"),
@@ -75,8 +76,8 @@ CAT = {
             "R-78C5.0-1.0", "5V 1A switching regulator SIP3, 8-42V in"),
     "ADS1115": ("Analog_ADC:ADS1115IDGS", "ADS1115IDGS", "Package_SO:MSOP-10_3x3mm_P0.5mm", "Texas Instruments",
                 "ADS1115IDGSR", "16-bit 4-ch I2C ADC"),
-    "HCT541": ("74xx:74HCT541", "74HCT541", "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm", "Texas Instruments", "SN74HCT541DWR",
-               "Octal buffer, 3.3V->5V gate drive"),
+    "AHCT541": ("74xx:74AHCT541", "74AHCT541", "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm", "Texas Instruments",
+                "SN74AHCT541DWR", "Octal buffer, 3.3V->5V gate drive, Ioff"),
     "MOSFET": ("IOB:Q_NMOS_GDS", "AOD4184A", "Package_TO_SOT_SMD:TO-252-2", "Alpha & Omega", "AOD4184A",
                "N-MOSFET 40V 50A logic level DPAK"),
     "MAX31856": ("IOB:MAX31856", "MAX31856", "Package_SO:TSSOP-14_4.4x5mm_P0.65mm", "Analog Devices",
@@ -123,7 +124,7 @@ DIV_TOP_OHMS = 15000.0
 DIV_BOT_OHMS = 4990.0
 
 # Nets on the isolated (thermocouple) side of the barrier, besides the per-channel ones
-ISO_NETS = {"+3V3_ISO", "GND_ISO", "VISO_RAW", "GND_ISO_RAW", "SCK_ISO", "MOSI_ISO", "MISO_ISO"}
+ISO_NETS = {"+3V3_ISO", "GND_ISO", "VISO_RAW", "GND_ISO_RAW", "SCK_ISO", "MOSI_ISO", "MISO_ISO", "LED_ISO"}
 
 
 @dataclass
@@ -382,7 +383,7 @@ def build_tc(d):
     d.add("C608", "C_100n", {1: "+3V3_ISO", 2: "GND_ISO"}, "iso", 0, "visoin")
     d.add("C609", "C_10u_25V", {1: "+3V3_ISO", 2: "GND_ISO"}, "iso", 0, "iso_bulk")
     d.add("D601", "LED", {1: "LED_ISO", 2: "+3V3_ISO"}, "iso", 0, "iso_led")
-    d.add("R622", "R_1k", {1: "LED_ISO", 2: "GND_ISO"}, "iso", 0, "iso_led_r")
+    d.add("R622", "R_220R", {1: "LED_ISO", 2: "GND_ISO"}, "iso", 0, "iso_led_r")
     # --- chip selects 2..n through ISO6740s (4 channels each), spare inputs tied low
     rest = list(range(2, d.n_tc + 1))
     for k, first in enumerate(range(0, len(rest), 4)):
@@ -433,7 +434,7 @@ def build_outputs(d):
                 pins[a_pin], pins[y_pin] = f"DRV{ch}", f"GDRV{ch}"
             else:
                 pins[a_pin], pins[y_pin] = "GND", None
-        d.add(u, "HCT541", pins, "buf", k + 1, "hct541")
+        d.add(u, "AHCT541", pins, "buf", k + 1, "ahct541")
         d.add(f"C{701 + k}", "C_100n", {1: "+5V", 2: "GND"}, "buf", k + 1, "bypass")
     d.add("R701", "R_10k", {1: "OE_N", 2: "+3V3"}, "buf", 0, "oe_pullup")
     for n in range(1, d.n_out + 1):

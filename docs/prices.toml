@@ -154,6 +154,11 @@ breaks = [[2000, 0.3239]]
 source = "Digi-Key (reel)"
 url = "https://www.digikey.com/en/products/detail/texas-instruments/SN74HCT541DWR/562935"
 
+[parts."SN74AHCT541DWR"]
+breaks = [[100, 0.781], [1000, 0.411]]
+source = "TI.com (100-1ku, checked 2026-12-15)"
+url = "https://www.ti.com/product/SN74AHCT541"
+
 [parts."BAT54S,215"]
 breaks = [[1000, 0.02734], [3000, 0.02227]]
 source = "Digi-Key"
@@ -231,6 +236,10 @@ same_as = "RC0603FR-0710KL"
 note = "same series, other value"
 
 [parts."RC0603FR-07100RL"]
+same_as = "RC0603FR-0710KL"
+note = "same series, other value"
+
+[parts."RC0603FR-07220RL"]
 same_as = "RC0603FR-0710KL"
 note = "same series, other value"
 

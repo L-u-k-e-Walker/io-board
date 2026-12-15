@@ -263,7 +263,7 @@ class FdWriter:
 class SimBoard:
     """Start the firmware on a pseudo-terminal. `port` is the device a client opens."""
 
-    def __init__(self, pinmap=None):
+    def __init__(self, pinmap=None, missing_adc=()):
         if pinmap is None:
             sys.path.insert(0, str(FW))
             import pinmap as pm                      # noqa: E402
@@ -271,6 +271,7 @@ class SimBoard:
             pm = pinmap
         sys.modules["pinmap"] = pm
         self.world = World(pm)
+        self.world.missing_adc.update(missing_adc)
         sys.modules["machine"] = machine_module(self.world)
         sys.path.insert(0, str(FW))
         for name in ("drivers", "ioboard", "main"):

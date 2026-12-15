@@ -1,4 +1,4 @@
-# Pico Industrial I/O, rev C: 4-20 mA, 0-10 V and thermocouple inputs, 24 V outputs
+# Pico Industrial I/O, rev D: 4-20 mA, 0-10 V and thermocouple inputs, 24 V outputs
 
 **Industrial sensors, thermocouples and valves, controlled from a Python script on your laptop.**
 
@@ -10,7 +10,7 @@ read, log and switch from the command line or from Python. You can run a process
 or lab experiment without a PLC.
 
 <p align="center">
-  <img src="docs/img/board_iso.png" alt="3D render of the assembled rev C board" width="900">
+  <img src="docs/img/board_iso.png" alt="3D render of the assembled rev D board" width="900">
 </p>
 
 | | |
@@ -24,10 +24,11 @@ or lab experiment without a PLC.
 | **Size** | 184 × 124 mm (7.24" × 4.88"), 4 layers, 4 × M3 mounting holes, 5.08 mm screw terminals |
 | **Channel counts** | set in one file, [`board.toml`](board.toml). The schematic, board, firmware pin map and pictures are all generated from it |
 
-> **Status: rev C has been designed, routed and checked, but not yet built.** It is ERC- and
+> **Status: rev D has been designed, routed and checked, but not yet built.** It is ERC- and
 > DRC-clean at every severity, and the board matches the schematic. The fabrication files are
 > ready to order. The firmware and PC tools pass their tests against a simulated board.
-> Rev B (8 of each channel type, 236 × 150 mm) is preserved under the [`rev-B` tag](https://github.com/L-u-k-e-Walker/io-board/tree/rev-B),
+> Rev C (2/2/2/8 initial compact design) is preserved under the [`rev-C` tag](https://github.com/L-u-k-e-Walker/io-board/tree/rev-C),
+> rev B (8 of each channel type, 236 × 150 mm) under the [`rev-B` tag](https://github.com/L-u-k-e-Walker/io-board/tree/rev-B),
 > and rev A (16 × 4-20 mA in, 8 × 24 V out) under the [`rev-A` tag](https://github.com/L-u-k-e-Walker/io-board/tree/rev-A).
 
 **Jump to:** [What it does](#what-it-does) · [Wiring](#wiring-it-up) · [Board layout](#board-layout) ·
@@ -37,18 +38,15 @@ or lab experiment without a PLC.
 
 ---
 
-## What's new in rev C
+## What's new in rev D
 
-Rev C is rev B downsized: the same circuits, firmware and PC tools, with fewer input channels.
+Rev D keeps rev C's downsized 2/2/2/8 hardware and fixes three issues caught before fabrication:
 
-- **2 current, 2 voltage and 2 thermocouple inputs**, and still 8 outputs (rev B had 8 of each).
-- **A smaller board:** 184 × 124 mm instead of 236 × 150 mm, 36 % less area. The Pico and the 5 V regulator moved into the top right, and the Pico's USB connector now sits at the right edge.
-- **No ADC ALERT lines and no Qwiic connector.** The firmware polls the ADCs, as it already could. 10 GPIO are free.
-- **About half the cost:** an estimated $71 a board at 100 boards, against about $143 for rev B (see [What it costs](#what-it-costs)).
+- **No USB back-powering into `+5V`:** `U701` changes from `SN74HCT541DWR` to the pin-compatible **`SN74AHCT541DWR`** (`74AHCT541`), whose `I_off` inputs prevent current leaking through input clamp diodes into an unpowered `+5V` rail when the Pico runs from USB alone.
+- **Readable isolated power indicator:** `R622` drops from `1 kΩ` to `220 Ω` so `D601` (`V_F ≈ 2.7–3.2 V`) draws ~2 mA on `+3V3_ISO` instead of staying dim.
+- **Silkscreen & boot ADC probe:** `I1`/`I2` labels shift clear of the `D101`/`D102` solder mask openings, and `ADS1115.__init__` probes the config register when `ALERT/RDY` is unused so `INFO` (`adcs_found` / `errors`) detects missing ADCs at boot.
 
-Rev B's own changes over rev A, all still here: 0-10 V inputs with a 24 V sensor supply on each
-terminal, isolated thermocouple inputs, channel counts in one config file (`board.toml`), and the
-firmware, PC tool and simulator.
+Rev C's own changes over rev B (184 × 124 mm compact layout with USB on the right edge, no ALERT/Qwiic, about half the cost at 100 boards) and rev B's additions over rev A are all preserved.
 
 ## What it does
 
@@ -167,7 +165,7 @@ the second (it has room for three more). A green LED on the isolated side shows 
   <img src="docs/img/output_channel.svg" alt="Simplified schematic of one 24 V output channel" width="850">
 </p>
 
-A 74HCT541 buffer lifts the Pico's 3.3 V logic to 5 V to drive the MOSFET gate hard. A 100 kΩ
+A 74AHCT541 buffer lifts the Pico's 3.3 V logic to 5 V to drive the MOSFET gate hard. A 100 kΩ
 pull-down keeps each MOSFET off whenever the buffer is disabled. The buffer is disabled at
 power-up, and enabled when GP14 is pulled low.
 
@@ -209,7 +207,7 @@ Labels with the same name, such as `SDA` or `+24V`, are connected across sheets.
 **Sheet 6: the gate buffer and all eight outputs.**
 
 <p align="center">
-  <a href="docs/img/schematic_6_outputs.svg"><img src="docs/img/schematic_6_outputs.svg" alt="Schematic sheet 6: 74HCT541 gate buffer and eight MOSFET output channels" width="900"></a>
+  <a href="docs/img/schematic_6_outputs.svg"><img src="docs/img/schematic_6_outputs.svg" alt="Schematic sheet 6: 74AHCT541 gate buffer and eight MOSFET output channels" width="900"></a>
 </p>
 
 `tools/schematic.py` draws these sheets and checks every drawn connection against the KiCad
@@ -321,9 +319,9 @@ The limits come from the Pico and the ADC addresses:
 
 For example, 12 current inputs, 4 voltage inputs, 4 thermocouples and 4 outputs fit, and so does
 rev A's 16 current inputs with 8 outputs. The board grows or shrinks to fit the channels. When the
-inputs leave the top right of the board empty, as on rev C, the Pico and regulator move up there
+inputs leave the top right of the board empty, as on rev C/D, the Pico and regulator move up there
 and the board gets shorter. Two combinations have been routed and fully checked: 8/8/8/8 (rev B)
-and 2/2/2/8 (rev C). A new combination needs its own autoroute (a few minutes for rev C, about 45
+and 2/2/2/8 (rev D). A new combination needs its own autoroute (a few minutes for rev D, about 45
 for rev B), and `fab_outputs.py` won't write the package unless ERC and DRC pass.
 
 ## What it costs
@@ -334,11 +332,11 @@ distributor catalog prices (December 2026). Assembly is costed with JLCPCB's pub
 <!-- cost:summary -->
 | Boards | Parts | Bare board | Assembly | **Per board** | Whole order |
 |---|---:|---:|---:|---:|---:|
-| 1¹ | $179 | $39 | $106 | **$324** | $324 |
-| 5 | $82 | $8 | $23 | **$112** | $560 |
-| 10 | $77 | $6 | $13 | **$95** | $954 |
-| 100 | $63 | $4 | $4 | **$71** | $7,121 |
-| 1,000 | $58 | $4 | $2 | **$65** | $64,578 |
+| 1¹ | $180 | $39 | $108 | **$327** | $327 |
+| 5 | $82 | $8 | $23 | **$113** | $564 |
+| 10 | $77 | $6 | $13 | **$96** | $960 |
+| 100 | $64 | $4 | $4 | **$72** | $7,158 |
+| 1,000 | $58 | $4 | $2 | **$65** | $64,646 |
 
 ¹ JLCPCB's smallest order is 5 boards with 2 of them assembled, so 1 board costs that whole order, and you also get 1 more assembled board and 3 bare boards.
 <!-- /cost:summary -->

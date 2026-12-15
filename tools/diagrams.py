@@ -188,7 +188,7 @@ def overview(d):
     # outputs
     s.block(fx, rows[3], W1, h, f"{d.n_out} loads", "valves, relays, pumps,\nlamps (24 V, ≤ 2 A)", ORANGE)
     s.block(ex, rows[3], W2, h, f"{d.n_out} MOSFET switches", "AOD4184A low-side,\nflyback diode + LED", ORANGE, "#fff4ec")
-    s.block(cx, rows[3], W3, h, "Gate buffer", "74HCT541, 3.3 → 5 V\nall off until enabled", ORANGE, "#fff4ec")
+    s.block(cx, rows[3], W3, h, "Gate buffer", "74AHCT541, 3.3 → 5 V\nall off until enabled", ORANGE, "#fff4ec")
     s.line([(px - 2, rows[3] + h / 2), (cx + W3 + 2, rows[3] + h / 2)], ORANGE, 3, arrow=True)
     s.text((cx + W3 + px) / 2, rows[3] + h / 2 - 10, f"{d.n_out} GPIO + OE", 14, ORANGE, "middle", "bold")
     s.line([(cx - 2, rows[3] + h / 2), (ex + W2 + 2, rows[3] + h / 2)], ORANGE, 3, arrow=True)
@@ -566,7 +566,7 @@ def output_channel(d):
     s.text(105, 392, f"(GP{gp[0]}-{gp[-1]} = OUT1-{len(gp)})", 12, MUTED, "middle")
     s.line([(170, 380), (240, 380)], GREEN, 2)
     s.add(f"<polygon points='240,350 240,410 300,380' fill='#eef7ee' stroke='{GREEN}' stroke-width='2'/>")
-    s.text(270, 432, "74HCT541", 13, INK, "middle", "bold")
+    s.text(270, 432, "74AHCT541", 13, INK, "middle", "bold")
     s.text(270, 449, "3.3 V → 5 V", 12, MUTED, "middle")
     s.line([(300, 380), (330, 380)], INK, 2)
     s.resistor(365, 380, False, "100 Ω", INK)

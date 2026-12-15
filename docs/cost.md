@@ -8,17 +8,17 @@ this page from [`prices.toml`](prices.toml) and the board files.
 <!-- cost:summary -->
 | Boards | Parts | Bare board | Assembly | **Per board** | Whole order |
 |---|---:|---:|---:|---:|---:|
-| 1¹ | $179 | $39 | $106 | **$324** | $324 |
-| 5 | $82 | $8 | $23 | **$112** | $560 |
-| 10 | $77 | $6 | $13 | **$95** | $954 |
-| 100 | $63 | $4 | $4 | **$71** | $7,121 |
-| 1,000 | $58 | $4 | $2 | **$65** | $64,578 |
+| 1¹ | $180 | $39 | $108 | **$327** | $327 |
+| 5 | $82 | $8 | $23 | **$113** | $564 |
+| 10 | $77 | $6 | $13 | **$96** | $960 |
+| 100 | $64 | $4 | $4 | **$72** | $7,158 |
+| 1,000 | $58 | $4 | $2 | **$65** | $64,646 |
 
 ¹ JLCPCB's smallest order is 5 boards with 2 of them assembled, so 1 board costs that whole order, and you also get 1 more assembled board and 3 bare boards.
 <!-- /cost:summary -->
 
 <!-- cost:inputs -->
-Board: 184.1 × 124.1 mm (228 cm²), 4 layers. 138 parts on 36 BOM lines (31 surface-mount, 5 through-hole), with 384 surface-mount and 75 hand-soldered joints per board. Prices checked 2026-12-14.
+Board: 184.1 × 124.1 mm (228 cm²), 4 layers. 138 parts on 37 BOM lines (32 surface-mount, 5 through-hole), with 384 surface-mount and 75 hand-soldered joints per board. Prices checked 2026-12-14.
 <!-- /cost:inputs -->
 
 These are estimates, not quotes. Catalog prices move, and at 1000 boards you would ask
@@ -52,12 +52,12 @@ Here they are by function, per board built (for 1 board, JLCPCB builds 2):
 <!-- cost:groups -->
 | What it's for | 1 board (2 built) | 5 boards | 10 boards | 100 boards | 1,000 boards | Share at 100 |
 |---|---:|---:|---:|---:|---:|---:|
-| Thermocouple inputs, with the isolated supply and isolators | $35.16 | $31.76 | $29.73 | $24.93 | $22.16 | 39 % |
+| Thermocouple inputs, with the isolated supply and isolators | $35.19 | $31.78 | $29.74 | $24.94 | $22.16 | 39 % |
 | Power entry, 5 V regulator, Pico and I²C pull-ups | $19.42 | $18.74 | $18.00 | $15.99 | $15.39 | 25 % |
-| 24 V outputs, with the gate buffer | $17.81 | $15.59 | $14.12 | $10.14 | $9.28 | 16 % |
-| 0-10 V inputs, with their ADCs | $8.96 | $8.09 | $7.66 | $6.43 | $6.06 | 10 % |
+| 24 V outputs, with the gate buffer | $18.32 | $16.05 | $14.56 | $10.49 | $9.35 | 16 % |
+| 0-10 V inputs, with their ADCs | $8.96 | $8.09 | $7.66 | $6.43 | $6.07 | 10 % |
 | 4-20 mA inputs, with their ADCs | $8.21 | $7.41 | $7.02 | $5.84 | $5.31 | 9 % |
-| **All parts** | **$89.56** | **$81.58** | **$76.52** | **$63.34** | **$58.21** | 100 % |
+| **All parts** | **$90.11** | **$82.07** | **$76.98** | **$63.70** | **$58.27** | 100 % |
 <!-- /cost:groups -->
 
 <!-- cost:top -->
@@ -68,7 +68,7 @@ The most expensive BOM lines, at 100 boards:
 | MAX31856 `MAX31856MUD+T` | 2 | $14.53 | 23 % |
 | R-78C5.0-1.0 `R-78C5.0-1.0` | 1 | $9.12 | 14 % |
 | TB 2P `1729128` | 12 | $7.08 | 11 % |
-| ADS1115IDGS `ADS1115IDGSR` | 2 | $6.67 | 11 % |
+| ADS1115IDGS `ADS1115IDGSR` | 2 | $6.67 | 10 % |
 | ISOW7741 `ISOW7741DFMR` | 1 | $6.57 | 10 % |
 | Raspberry Pi Pico `SC0915` | 1 | $4.00 | 6 % |
 <!-- /cost:top -->
@@ -90,7 +90,7 @@ per board:
 
 These are for one channel more or less, starting from the current counts. Some parts come in
 steps: the 5th and 9th current or voltage input each add an ADS1115, and the 2nd, 6th and 10th
-thermocouples each add an ISO6740 isolator. On rev C, going from two thermocouples to one also
+thermocouples each add an ISO6740 isolator. On rev D, going from two thermocouples to one also
 drops the ISO6740, so the thermocouple line includes it. The bare board and the assembly change
 too, because the board grows or shrinks with the channels. A channel fewer also means buying
 fewer of its parts, at a slightly higher price each.
@@ -126,7 +126,7 @@ you order 100.
 | NSI45030AZ `NSI45030AZT1G` | 4 | $0.36 | $0.33 | $0.31 | $0.25 | $0.20 | $0.98 | [OEMsTrade](https://www.oemstrade.com/search/NSI45030AZT1G) |
 | 10A `0154010.DR` | 1 | $1.40 | $1.28 | $1.20 | $0.96 | $0.77 | $0.96 | [LCSC](https://www.lcsc.com/product-detail/C206921.html) |
 | 24V IN `1715721` | 1 | $1.17 | $1.06 | $0.99 | $0.79 | $0.59 | $0.79 | as 1729128: no US-dollar listing found; priced like the 1729128 from the same series |
-| 74HCT541 `SN74HCT541DWR` | 1 | $0.65 | $0.59 | $0.55 | $0.44 | $0.35 | $0.44 | [Digi-Key (reel)](https://www.digikey.com/en/products/detail/texas-instruments/SN74HCT541DWR/562935) |
+| 74AHCT541 `SN74AHCT541DWR` | 1 | $1.15 | $1.05 | $0.98 | $0.78 | $0.41 | $0.78 | [TI.com (100-1ku, checked 2026-12-15)](https://www.ti.com/product/SN74AHCT541) |
 | 10uF 50V `GRM31CR61H106KA12L` | 1 | $0.68 | $0.60 | $0.55 | $0.40 | $0.29 | $0.40 | [Bristol Electronics, via Findchips (price range)](https://www.findchips.com/search/GRM31CR61H106KA12L) |
 | 100mA PTC `MF-MSMF010-2` | 2 | $0.26 | $0.24 | $0.22 | $0.18 | $0.15 | $0.36 | [Mouser, via Findchips](https://findchips.com/search/MF-MSMF010-2) |
 | 47uF 10V `GRM31CR61A476ME15L` | 2 | $0.20 | $0.18 | $0.17 | $0.13 | $0.11 | $0.26 | [Digi-Key](https://www.digikey.com/en/products/detail/GRM31CR61A476ME15L/490-5528-1-ND/2334924) |
@@ -144,10 +144,11 @@ you order 100.
 | 4.99k 0.1% `RT0603BRD074K99L` | 2 | $0.0287 | $0.0262 | $0.0244 | $0.0194 | $0.0161 | $0.04 | as RT0603BRD0715KL: same series and size as the 15k |
 | 100k `RC0603FR-07100KL` | 8 | $0.0245 | $0.0165 | $0.0123 | $0.0046 | $0.0021 | $0.04 | as RC0603FR-0710KL: same series, other value |
 | 100R `RC0603FR-07100RL` | 8 | $0.0245 | $0.0165 | $0.0123 | $0.0046 | $0.0021 | $0.04 | as RC0603FR-0710KL: same series, other value |
-| 1k `RC0603FR-071KL` | 5 | $0.0299 | $0.0202 | $0.0150 | $0.0056 | $0.0021 | $0.03 | as RC0603FR-0710KL: same series, other value |
 | 10k `RC0603FR-0710KL` | 4 | $0.0329 | $0.0222 | $0.0165 | $0.0062 | $0.0023 | $0.02 | [TME, via Findchips (price range)](https://www.findchips.com/search/RC0603FR-0710KL) |
+| 1k `RC0603FR-071KL` | 4 | $0.0329 | $0.0222 | $0.0165 | $0.0062 | $0.0023 | $0.02 | as RC0603FR-0710KL: same series, other value |
 | 10nF `GRM155R71H103KA88D` | 2 | $0.0211 | $0.0179 | $0.0158 | $0.0105 | $0.0069 | $0.02 | as CL10B103KB8NNNC: no listing found; priced like the 0603 10 nF |
 | 4.7k `RC0603FR-074K7L` | 2 | $0.0442 | $0.0299 | $0.0222 | $0.0083 | $0.0031 | $0.02 | as RC0603FR-0710KL: same series, other value |
+| 220R `RC0603FR-07220RL` | 1 | $0.0595 | $0.0402 | $0.0299 | $0.0112 | $0.0042 | $0.01 | as RC0603FR-0710KL: same series, other value |
 <!-- /cost:parts -->
 
 How a price is read from a listing (the rules are also in [`prices.toml`](prices.toml)):
@@ -194,13 +195,13 @@ them. That allowance is an assumption, not a price.
 | Per board built | 1 board (2 built) | 5 boards | 10 boards | 100 boards | 1,000 boards |
 |---|---:|---:|---:|---:|---:|
 | Setup, stencil and placement check ($34.22 per order) | $17.11 | $6.84 | $3.42 | $0.34 | $0.03 |
-| Feeder loading (31 surface-mount part types × $1.53, per order) | $23.71 | $9.49 | $4.74 | $0.47 | $0.05 |
+| Feeder loading (32 surface-mount part types × $1.53, per order) | $24.48 | $9.79 | $4.90 | $0.49 | $0.05 |
 | Fixtures ($16.42, $16.42, $16.42, $41.04, $164.18 per order) | $8.21 | $3.28 | $1.64 | $0.41 | $0.16 |
 | Hand-soldering labour ($3.58 per order) | $1.79 | $0.72 | $0.36 | $0.04 | $0.00 |
 | Surface-mount joints (384 per board, at $0.0016, $0.0016, $0.0016, $0.0016, $0.0012 each) | $0.61 | $0.61 | $0.61 | $0.61 | $0.46 |
 | Hand-soldered joints (75 per board, at $0.0164, $0.0164, $0.0164, $0.0164, $0.0120 each) | $1.23 | $1.23 | $1.23 | $1.23 | $0.90 |
 | Packing | $0.51 | $0.51 | $0.51 | $0.51 | $0.51 |
-| **Assembly, per board built** | **$53.18** | **$22.68** | **$12.52** | **$3.61** | **$2.12** |
+| **Assembly, per board built** | **$53.94** | **$22.99** | **$12.67** | **$3.63** | **$2.12** |
 <!-- /cost:assembly -->
 
 The fees are from JLCPCB's [assembly price page](https://jlcpcb.com/help/article/pcb-assembly-price)

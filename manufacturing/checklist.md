@@ -4,7 +4,7 @@
 
 - [ ] The design checks pass. For this board, `tools/fab_outputs.py` runs ERC and DRC and stops if anything fails. `fab/io_board_erc.rpt` and `fab/io_board_drc.rpt` show 0 violations, 0 unconnected items and 0 schematic-parity issues.
 - [ ] All the files come from the same run. If you change the board, regenerate everything: Gerbers, drills, BOM check, placement.
-- [ ] You know which revision you're ordering. The board's silkscreen title says IO-BOARD REV C.
+- [ ] You know which revision you're ordering. The board's silkscreen title says IO-BOARD REV D.
 
 ## In the vendor's preview
 
@@ -13,7 +13,7 @@
 - [ ] **The isolation barrier** is intact: a 4.5 mm copper-free strip on every layer around the thermocouple section in the bottom-left corner. Only the two isolator chips cross it.
 - [ ] **The holes** sit in the pads. If they are scattered or scaled, the drill units were misread.
 - [ ] **Bare copper shows on every pad**, i.e. the solder mask has openings there.
-- [ ] **The silkscreen reads correctly:** I1-I2 and V1-V2 along the top edge; TC1-TC2, OUT1-OUT8 and "24 VDC IN (10 A FUSE)" along the bottom; "IO-BOARD REV C" as the title.
+- [ ] **The silkscreen reads correctly:** I1-I2 and V1-V2 along the top edge; TC1-TC2, OUT1-OUT8 and "24 VDC IN (10 A FUSE)" along the bottom; "IO-BOARD REV D" as the title.
 - [ ] **The board options** match the spec card in [README.md](README.md), especially **1 oz inner copper**.
 
 ## Parts and substitutions
@@ -30,7 +30,7 @@ one was chosen for a specific reason:
 | MAX31856MUD+ (U301, U302) | any thermocouple type, cold-junction compensation, fault detection | MAX31855 or MAX6675, which are different chips |
 | ISOW7741DFMR (U601) | isolated 3.3 V supply and SPI isolation in one; its outputs default high | ISOW7741**F**, whose outputs default low |
 | ISO6740DWR (U602) | four channels in the same direction, outputs default high | ISO6741 or ISO6742 (channels in the other direction), or the F version |
-| 74HCT541 (U701) | HCT inputs read the Pico's 3.3 V logic correctly at 5 V | 74HC541, which may not see 3.3 V as high |
+| 74AHCT541 (U701) | AHCT inputs read the Pico's 3.3 V logic reliably at 5 V and feature `I_off` clamp-free inputs against USB back-powering into `+5V` | 74HC541 (may miss 3.3 V high), or 74HCT541 (back-powers unpowered `+5V`) |
 | AOD4184A (Q401-Q408) | fully on with a 5 V gate drive | parts specified only at 10 V gate drive |
 | MF-MSMF010-2 (F201, F202) | 100 mA hold current, rated for 60 V | a higher hold current, which weakens the sensor-supply protection |
 | SMCJ28A (D1) | unidirectional, 28 V standoff | SMCJ28**CA** (bidirectional), or a lower voltage |
@@ -50,7 +50,7 @@ multimeter and, ideally, a bench supply with a current limit. The PC commands us
 [host/iob.py](../host/iob.py); see [firmware/README.md](../firmware/README.md) to install the firmware.
 
 **1. Look before powering.**
-- Look for solder bridges, especially on the 0.5 mm-pitch ADCs (U501, U502), the 0.65 mm-pitch thermocouple converters (U301, U302), the isolators (U601, U602) and the 74HCT541 (U701).
+- Look for solder bridges, especially on the 0.5 mm-pitch ADCs (U501, U502), the 0.65 mm-pitch thermocouple converters (U301, U302), the isolators (U601, U602) and the 74AHCT541 (U701).
 - Check that every polarised part matches the silkscreen: C1, the diodes, the LEDs and the current regulators.
 - Check that the fuse is in its holder.
 
@@ -89,4 +89,4 @@ multimeter and, ideally, a bench supply with a current limit. The PC commands us
 
 **9. Raise the current limit and connect your real wiring.**
 
-Note what you find, especially anything you had to fix. That list is the start of rev D.
+Note what you find, especially anything you had to fix. That list is the start of rev E.

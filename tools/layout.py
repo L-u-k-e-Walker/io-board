@@ -10,7 +10,7 @@ Floor plan (8 of each channel type):
     | CCR / shunt / filter columns      | polyfuse / divider / filter columns     |
     |   ADC U501      ADC U502          |      ADC U503          ADC U504         |
     | [Pico, USB out the left edge] PS1 |                                Qwiic -> |
-    |  isolators U601-U603 on the       |   74HCT541                     24V LED  |
+    |  isolators U601-U603 on the       |   74AHCT541                    24V LED  |
     |~~barrier~~~~~~~~~~~~~~~~~~~~~~~~~ |                                         |
     | isolated: MAX31856 x8         ;   |   AOD4184A outputs        fuse, TVS     |
     | TC1 ... TC8 terminals         ;   | OUT1 ............ OUT8      24V IN      |  bottom edge
@@ -21,7 +21,7 @@ Compact floor plan (used automatically when the top edge leaves room, e.g. rev C
     +------------------------------------------------------------------+
     | I1 I2  V1 V2  inputs        |  PS1  [Pico, USB out the right edge] |
     | ADCs                        |                                    |
-    |~~barrier~~~~~~~~~~~ 74HCT541                                     |
+    |~~barrier~~~~~~~~~~~ 74AHCT541                                    |
     | TC1 TC2 (isolated) ; OUT1 ............ OUT8      fuse, TVS, 24V IN |
     +------------------------------------------------------------------+
 

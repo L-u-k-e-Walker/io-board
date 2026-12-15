@@ -5,13 +5,13 @@
       "Application": "Pcbnew",
       "Version": "10.0.9-10.0.9~ubuntu24.04.1"
     },
-    "CreationDate": "2026-12-14T22:14:13-05:00"
+    "CreationDate": "2026-12-15T01:46:37-05:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
       "Name": "io_board",
       "GUID": "696f5f62-6f61-4726-942e-6b696361645f",
-      "Revision": "C"
+      "Revision": "D"
     },
     "Size": {
       "X": 184.1,

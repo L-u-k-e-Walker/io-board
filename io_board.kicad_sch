@@ -6,13 +6,13 @@
 	(paper "User" 490 560)
 	(title_block
 		(title "2x 4-20 mA / 2x 0-10 V / 2x isolated TC In, 8x 24 V Out I/O Board (Pico USB)")
-		(date "2026-12-14")
-		(rev "C")
+		(date "2026-12-15")
+		(rev "D")
 		(comment 1 "Generated from board.toml by tools/gen_schematic.py - edit the model, not this file")
 		(comment 2 "Readable sheets: docs/img/schematic_*.svg")
 	)
 	(lib_symbols
-		(symbol "74xx:74HCT541"
+		(symbol "74xx:74AHCT541"
 			(pin_names
 				(offset 1.016)
 			)
@@ -31,7 +31,7 @@
 					)
 				)
 			)
-			(property "Value" "74HCT541"
+			(property "Value" "74AHCT541"
 				(at -7.62 -16.51 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -52,7 +52,7 @@
 					)
 				)
 			)
-			(property "Datasheet" "http://www.ti.com/lit/gpn/sn74HCT541"
+			(property "Datasheet" "https://www.ti.com/lit/ds/symlink/sn74ahct541.pdf"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -85,7 +85,7 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "DIP?20*"
+			(property "ki_fp_filters" "DIP?20* SOIC*7.5x12.8mm*P1.27mm* TSSOP*4.4x6.5mm*P0.65mm* SSOP*4.4x6.5mm*P0.65mm*"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -106,7 +106,7 @@
 					)
 				)
 			)
-			(symbol "74HCT541_1_0"
+			(symbol "74AHCT541_1_0"
 				(polyline
 					(pts
 						(xy -1.27 -1.6002)
@@ -512,7 +512,7 @@
 					)
 				)
 			)
-			(symbol "74HCT541_1_1"
+			(symbol "74AHCT541_1_1"
 				(rectangle
 					(start -7.62 15.24)
 					(end 7.62 -15.24)
@@ -6577,7 +6577,7 @@
 		)
 		(uuid "16db2342-0fbf-5c69-b16f-352edd8cbb44")
 	)
-	(text "OUTPUTS: 74HCT541 gate buffer (OE_N pulled up: off at boot), AOD4184A low-side switches"
+	(text "OUTPUTS: 74AHCT541 gate buffer (OE_N pulled up: off at boot), AOD4184A low-side switches"
 		(exclude_from_sim no)
 		(at 177.8 326.342 0)
 		(effects
@@ -6588,7 +6588,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "413ee2e9-d206-5981-b8f9-1c067add0bd7")
+		(uuid "f9e8840c-c42c-574c-a5b7-9a2529d01b50")
 	)
 	(text "Terminal: pin 1 = +24V, pin 2 = OUT (switched to GND). LED lights when the output is on"
 		(exclude_from_sim no)
@@ -12831,7 +12831,7 @@
 				)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "220R"
 			(at 316.23 90.646 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12863,7 +12863,7 @@
 				)
 			)
 		)
-		(property "Description" "Res 1k 1% 0603"
+		(property "Description" "Res 220R 1% 0603"
 			(at 316.23 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -12874,7 +12874,7 @@
 				)
 			)
 		)
-		(property "MPN" "RC0603FR-071KL"
+		(property "MPN" "RC0603FR-07220RL"
 			(at 316.23 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -14945,7 +14945,7 @@
 		)
 	)
 	(symbol
-		(lib_id "74xx:74HCT541")
+		(lib_id "74xx:74AHCT541")
 		(at 196.85 363.22 0)
 		(unit 1)
 		(body_style 1)
@@ -14965,7 +14965,7 @@
 				)
 			)
 		)
-		(property "Value" "74HCT541"
+		(property "Value" "74AHCT541"
 			(at 196.85 390.84 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14997,7 +14997,7 @@
 				)
 			)
 		)
-		(property "Description" "Octal buffer, 3.3V->5V gate drive"
+		(property "Description" "Octal buffer, 3.3V->5V gate drive, Ioff"
 			(at 196.85 363.22 0)
 			(hide yes)
 			(show_name no)
@@ -15008,7 +15008,7 @@
 				)
 			)
 		)
-		(property "MPN" "SN74HCT541DWR"
+		(property "MPN" "SN74AHCT541DWR"
 			(at 196.85 363.22 0)
 			(hide yes)
 			(show_name no)

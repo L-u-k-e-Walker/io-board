@@ -10,7 +10,7 @@ labels, so it is hard to follow. These sheets draw the same circuit with wires, 
   schematic_3_voltage.svg       the 0-10 V inputs, their sensor supplies and ADS1115 ADCs
   schematic_4_isolation.svg     the isolated 3.3 V supply and SPI across the barrier
   schematic_5_thermocouples.svg the MAX31856 thermocouple converters (isolated side)
-  schematic_6_outputs.svg       the 74HCT541 gate buffer and the 24 V low-side outputs
+  schematic_6_outputs.svg       the 74AHCT541 gate buffer and the 24 V low-side outputs
 
 Channel counts and references come from the design model (tools/design.py, board.toml).
 Every pin the drawing connects is checked against KiCad's own netlist of io_board.kicad_sch:

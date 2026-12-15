@@ -113,7 +113,7 @@ class Board:
         return [p.value() for p in self.drv]
 
     def enable(self, on):
-        """Output enable (74HCT541 OE): off releases every gate to its pull-down."""
+        """Output enable (74AHCT541 OE): off releases every gate to its pull-down."""
         if self.oe is not None:
             self.oe.value(0 if on else 1)
 
