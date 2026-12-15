@@ -82,7 +82,7 @@ CAT = {
     "MAX31856": ("IOB:MAX31856", "MAX31856", "Package_SO:TSSOP-14_4.4x5mm_P0.65mm", "Analog Devices",
                  "MAX31856MUD+T", "Thermocouple-to-digital converter, all types, cold-junction comp., SPI"),
     "ISOW7741": ("Isolator:ISOW7741", "ISOW7741", "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm", "Texas Instruments",
-                 "ISOW7741DFMR", "Quad isolator 3/1 with integrated 0.65 W DC-DC, 5 kVrms"),
+                 "ISOW7741DFMR", "Quad isolator 3/1 with integrated 0.55 W DC-DC, 5 kVrms"),
     "ISO6740": ("Isolator:ISO6740", "ISO6740", "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm", "Texas Instruments",
                 "ISO6740DWR", "Quad digital isolator 4/0, 5 kVrms"),
     # connectors

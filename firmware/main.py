@@ -126,8 +126,11 @@ class Loop:
         now = ticks_ms()
         if self.stream_ms and ticks_diff(now, self.next_stream) >= 0:
             self.next_stream = now + self.stream_ms
-            r = self.b.read_all()
-            r["ok"] = True
+            try:
+                r = self.b.read_all()
+                r["ok"] = True
+            except Exception as e:            # report it; streaming and the watchdog carry on
+                r = {"ok": False, "error": str(e) or e.__class__.__name__}
             r["stream"] = True
             send(r)
         if self.watchdog_ms and ticks_diff(now, self.last_cmd) > self.watchdog_ms and any(self.b.outputs()):
@@ -138,15 +141,21 @@ class Loop:
         stdin = stdin or sys.stdin
         poll = select.poll()
         poll.register(stdin, select.POLLIN)
-        while True:
-            wait = 50 if (self.stream_ms or self.watchdog_ms) else 1000
-            if poll.poll(wait):
-                line = stdin.readline()
-                if not line:                  # host side closed (simulator)
-                    return
-                self.last_cmd = ticks_ms()
-                self.reply(line)
-            self.tick()
+        try:
+            while True:
+                wait = 50 if (self.stream_ms or self.watchdog_ms) else 1000
+                if poll.poll(wait):
+                    line = stdin.readline()
+                    if not line:              # host side closed (simulator)
+                        return
+                    self.last_cmd = ticks_ms()
+                    self.reply(line)
+                self.tick()
+        finally:
+            # However the loop ends (Ctrl-C from mpremote, an error), nothing watches the outputs
+            # any more, the watchdog included: switch them off rather than leave them as they were.
+            self.b.set_all(False)
+            self.b.enable(False)
 
 
 def _onoff(word):

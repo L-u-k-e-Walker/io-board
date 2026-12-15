@@ -2,7 +2,7 @@
 
 The Pico runs a small command loop. The PC sends one line of text, and the board answers with one line of JSON. [`host/iob.py`](../host/iob.py) is the PC side: it reads, watches, logs to CSV and switches outputs. [`host/sim.py`](../host/sim.py) runs this same firmware on a PC against simulated chips, so you can try all of it without a board.
 
-**Status:** the firmware passes 30 tests against the simulator ([`host/test_sim.py`](../host/test_sim.py)), for both this board (rev C, 2/2/2/8) and rev B's 8/8/8/8. It has not run on a built board yet.
+**Status:** the firmware passes 38 tests against the simulator ([`host/test_sim.py`](../host/test_sim.py)), for both this board (rev C, 2/2/2/8) and rev B's 8/8/8/8. It has not run on a built board yet.
 
 ## Files
 
@@ -24,9 +24,9 @@ The Pico runs a small command loop. The PC sends one line of text, and the board
    ```
 3. **Check it.** Run `python host/iob.py info`. It should list two ADCs (`adcs_found: [72, 73]`, which are 0x48 and 0x49) and an empty `errors` list.
 
-`mpremote` still works while `main.py` is running: it interrupts the program with Ctrl-C. To stop the firmware from starting at power-up, delete it with `mpremote rm :main.py`.
+`mpremote` still works while `main.py` is running: it interrupts the program with Ctrl-C. The firmware then switches every output off and disables them, because nothing is watching them any more. To stop the firmware from starting at power-up, delete it with `mpremote rm :main.py`.
 
-USB alone powers the Pico and the ADCs. The isolated thermocouple section and the output driver run from the 24 V supply. Without 24 V, the thermocouple channels report `NO_RESPONSE`, and sensors on the other inputs have no power.
+USB alone powers the Pico and the ADCs. The isolated thermocouple section and the output driver run from the 24 V supply. Without 24 V, the thermocouple channels report `NO_RESPONSE`, and sensors on the other inputs have no power. When the 24 V comes on, the converters start with their power-on settings; the firmware notices on the next read and sets them up again, so you don't need to restart anything.
 
 ## Protocol
 
@@ -50,14 +50,14 @@ Example session:
 
 ```text
 > READ TC
-< {"TC": [20.0, 70.0, 120.0, 170.0, 220.0, 270.0, 320.0, 370.0], "CJ": [24.75, 24.75, 24.75, 24.75, 24.75, 24.75, 24.75, 24.75], "TCF": [[], [], [], [], [], [], [], []], "OUT": [0, 0, 0, 0, 0, 0, 0, 0], "EN": 1, "ok": true}
+< {"TC": [20.0, 70.0], "CJ": [24.75, 24.75], "TCF": [[], []], "OUT": [0, 0, 0, 0, 0, 0, 0, 0], "EN": 1, "ok": true}
 > OUT 3 ON
 < {"OUT": [0, 0, 1, 0, 0, 0, 0, 0], "EN": 1, "ok": true}
 > OUT 9 1
 < {"ok": false, "error": "OUT channel must be 1..8"}
 ```
 
-A value the board couldn't read comes back as `null`. For example, a current or voltage channel reads `null` when its ADC doesn't answer, and a thermocouple channel reads `null` when it has a fault. The thermocouple faults in `TCF` are the MAX31856's own flags: `OPEN` (broken or unplugged thermocouple), `TC_RANGE` and `CJ_RANGE` (out of range), `TC_HIGH`, `TC_LOW`, `CJ_HIGH` and `CJ_LOW` (threshold faults), and `OVER_UNDER_VOLTAGE` (input outside the converter's supply rails). The firmware adds `NO_RESPONSE` when the converter doesn't answer at all.
+A value the board couldn't read comes back as `null`. For example, a current or voltage channel reads `null` when its ADC doesn't answer, and a thermocouple channel reads `null` when it has a fault. The thermocouple faults in `TCF` are the MAX31856's own flags: `OPEN` (broken or unplugged thermocouple), `TC_RANGE` and `CJ_RANGE` (out of range), `TC_HIGH`, `TC_LOW`, `CJ_HIGH` and `CJ_LOW` (threshold faults), and `OVER_UNDER_VOLTAGE` (input outside the converter's supply rails). The firmware adds `NO_RESPONSE` when the converter doesn't answer at all, and `STARTING` for 0.25 s after a converter starts (power-up, `TCTYPE`, `MAINS`, or the 24 V coming back), until its first new result is ready.
 
 ## Behaviour worth knowing
 

@@ -82,7 +82,7 @@ python host/sim.py
 # Try:  python host/iob.py -p /dev/pts/5 watch      (Ctrl-C here stops the simulator)
 ```
 
-Then use any `iob.py` command with that port in a second terminal. The simulator runs the unchanged firmware files, with only MicroPython's `machine` module replaced. It models the ADS1115 and MAX31856 at register level, including the board's shunts, dividers and input clamps. The tests use it to check readings against the simulated sensors, calibration, open and unpowered thermocouples, a missing ADC, the outputs and watchdog, streaming, error replies and CSV logging, on this board (rev C) and on rev B's 8/8/8/8 with ALERT lines:
+Then use any `iob.py` command with that port in a second terminal. The simulator runs the unchanged firmware files, with only MicroPython's `machine` module replaced. It models the ADS1115 and MAX31856 at register level, including the board's shunts, dividers and input clamps. The tests use it to check readings against the simulated sensors, calibration, open and unpowered thermocouples, a thermocouple section that loses power and comes back, the Pico's millisecond counter wrapping after 6 days, a missing ADC, the outputs and watchdog, the outputs switching off when the command loop stops, streaming (also past an error), error replies and CSV logging, on this board (rev C) and on rev B's 8/8/8/8 with ALERT lines:
 
 ```sh
 python -m unittest host/test_sim.py -v

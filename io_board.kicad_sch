@@ -11395,7 +11395,7 @@
 				)
 			)
 		)
-		(property "Description" "Quad isolator 3/1 with integrated 0.65 W DC-DC, 5 kVrms"
+		(property "Description" "Quad isolator 3/1 with integrated 0.55 W DC-DC, 5 kVrms"
 			(at 201.93 71.12 0)
 			(hide yes)
 			(show_name no)

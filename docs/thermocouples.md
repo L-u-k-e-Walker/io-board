@@ -63,6 +63,7 @@ continuously, with one new reading every 100-200 ms including the open-circuit c
 | `CJ_RANGE` | the converter itself is outside its rated range for that type | whether the board is too hot or too cold |
 | `OVER_UNDER_VOLTAGE` | an input is outside the converter's supply rails | a probe touching something powered; grounded probes at different voltages (see [Isolation and grounding](#isolation-and-grounding)) |
 | `NO_RESPONSE` | the converter doesn't answer | the 24 V supply, which powers the isolated section; the green LED on that section |
+| `STARTING` | the converter has just started and has no new result yet: after power-up, `TCTYPE`, `MAINS`, or the 24 V coming back while USB kept the Pico on | nothing: it clears within 0.25 s, and the firmware restores the converter's settings by itself |
 | `TC_HIGH`, `TC_LOW`, `CJ_HIGH`, `CJ_LOW` | threshold faults | nothing: the firmware leaves the thresholds at the chip's defaults, which normal use never reaches |
 
 ## Accuracy

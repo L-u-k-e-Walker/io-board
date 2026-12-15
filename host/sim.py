@@ -9,7 +9,8 @@ What is simulated (register level, from the datasheets):
     ALERT/RDY as conversion-ready; inputs come from the sensor values below through the board's
     own shunts / dividers and the 3.3 V input clamp
   * MAX31856 on each chip select: CR0/CR1/MASK, cold-junction and linearised thermocouple
-    registers, open-circuit fault bit
+    registers (updated only in automatic conversion mode), open-circuit fault bit, and a
+    power-on reset (the 24 V going off and on while USB keeps the Pico running)
   * the Pico pins the firmware drives: outputs, output enable, chip selects
 The firmware files are imported unchanged; only `machine` is replaced. Linux/macOS only (pty).
 """
@@ -114,18 +115,24 @@ class SimADS1115:
 
 
 class SimMAX31856:
+    # Power-on register values (datasheet Table 6): conversions off, type K, every fault masked
+    POR = bytes([0x00, 0x03, 0xFF, 0x7F, 0xC0, 0x7F, 0xFF, 0x80, 0x00, 0x00, 0, 0, 0, 0, 0, 0])
+
     def __init__(self, world, ch):
         self.w, self.ch = world, ch
-        self.regs = bytearray(16)
-        self.regs[0x01] = 0x03                       # power-on default: type K
-        self.regs[0x02] = 0xFF
+        self.power_on_reset()
         self.addr = None
         self.writing = False
+
+    def power_on_reset(self):
+        self.regs = bytearray(self.POR)
 
     def begin(self):
         self.addr = None
 
     def _refresh(self):
+        if not self.regs[0x00] & 0x80:               # normally-off mode: no conversions
+            return
         tc = round(self.w.tc_c[self.ch - 1] / 0.0078125) & 0x7FFFF
         cj = round(self.w.cj_c / 0.015625) & 0x3FFF
         if self.ch in self.w.tc_open:

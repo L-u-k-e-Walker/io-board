@@ -71,11 +71,18 @@ class MAX31856:
 
     Every converter runs continuously (one conversion per ~100 ms at 60 Hz rejection, about
     185 ms with open-circuit checks), so a read just fetches the latest result.
+
+    The converters run from the isolated supply, which comes from the board's 24 V. If the 24 V
+    goes off and on while USB keeps the Pico running, each converter restarts with its power-on
+    settings, which stop conversions. Every read checks the settings and restores them.
     """
     TYPES = {"B": 0, "E": 1, "J": 2, "K": 3, "N": 4, "R": 5, "S": 6, "T": 7}
     FAULTS = ((0x80, "CJ_RANGE"), (0x40, "TC_RANGE"), (0x20, "CJ_HIGH"), (0x10, "CJ_LOW"),
               (0x08, "TC_HIGH"), (0x04, "TC_LOW"), (0x02, "OVER_UNDER_VOLTAGE"), (0x01, "OPEN"))
     CR0, CR1, MASK, CJTH, LTCBH, SR = 0x00, 0x01, 0x02, 0x0A, 0x0C, 0x0F
+    # First result after a (re)start: conversion 155 ms (60 Hz) or 185 ms (50 Hz) at most, plus
+    # up to 15 ms for the open-circuit check. Until then the result registers hold old data.
+    FIRST_MS = 250
 
     def __init__(self, spi, cs, tc_type="K", mains_hz=60):
         self.spi = spi
@@ -116,25 +123,36 @@ class MAX31856:
         self._write(self.MASK, [0x00])                               # FAULT pin unused; keep all bits
         # CMODE = 1 (auto), OCFAULT = 01 (open-circuit check, source < 5 kOhm), FAULTCLR
         self._write(self.CR0, [0x80 | 0x10 | 0x02 | notch])
+        self.started = ticks_ms()
+        self.starting = True
 
     def present(self):
         """True if the chip answers (CR1 reads back what was written)."""
         return self._read(self.CR1, 1)[0] & 0x0F == self.TYPES[self.tc_type]
 
     def read(self):
-        """(thermocouple degC, cold-junction degC, list of fault names); (None, None, faults) if
-        the chip doesn't answer."""
-        b = self._read(self.CJTH, 6)            # CJTH CJTL LTCBH LTCBM LTCBL SR
-        if b in (b"\xff" * 6, b"\x00" * 6):
+        """(thermocouple degC, cold-junction degC, list of fault names). With no result it gives
+        (None, None, [reason]): NO_RESPONSE if the chip doesn't answer, STARTING for FIRST_MS
+        after a (re)start."""
+        b = self._read(self.CR0, 16)            # every register, CR0 .. SR, in one transfer
+        if b in (b"\xff" * 16, b"\x00" * 16):
             # MISO stuck high or low: the chip isn't answering. On this board that usually means
             # the isolated side is unpowered (no 24 V supply), since the isolator runs from it.
             return None, None, ["NO_RESPONSE"]
-        cj = ((b[0] << 8) | b[1]) >> 2
+        if not b[self.CR0] & 0x80 or b[self.CR1] & 0x0F != self.TYPES[self.tc_type]:
+            self.configure()                    # restarted with its power-on settings: set it up again
+        if self.starting:
+            # ticks_diff is only valid within about 6 days (the tick counter wraps), so the flag,
+            # not the clock, remembers that the start is over; a negative difference is long ago.
+            if 0 <= ticks_diff(ticks_ms(), self.started) < self.FIRST_MS:
+                return None, None, ["STARTING"]
+            self.starting = False
+        cj = ((b[self.CJTH] << 8) | b[self.CJTH + 1]) >> 2
         if cj & 0x2000:
             cj -= 0x4000
-        tc = ((b[2] << 16) | (b[3] << 8) | b[4]) >> 5
+        tc = ((b[self.LTCBH] << 16) | (b[self.LTCBH + 1] << 8) | b[self.LTCBH + 2]) >> 5
         if tc & 0x40000:
             tc -= 0x80000
-        sr = b[5]
+        sr = b[self.SR]
         faults = [name for bit, name in self.FAULTS if sr & bit]
         return tc * 0.0078125, cj * 0.015625, faults

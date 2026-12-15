@@ -152,6 +152,8 @@ def table(r):
                 extra = f"   cold junction {fmt(cj, 'C', 2)}" + (f"   FAULT {','.join(faults)}" if faults else "")
                 if "NO_RESPONSE" in faults:
                     extra += " (converter not answering: is the 24 V supply on?)"
+                if "STARTING" in faults:
+                    extra += " (converter just started: a reading follows within 0.25 s)"
             if key == "I" and v is not None and v < 3.6:
                 extra = "   (below 4 mA: open loop?)"
             label = {"I": "I", "V": "V", "TC": "TC"}[key]

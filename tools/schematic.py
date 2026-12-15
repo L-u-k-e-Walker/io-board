@@ -776,7 +776,7 @@ def sheet_isolation():
     isos = sorted({u for u, _, _ in M.iso_cs.values()} - {"U601"})
     H = 470 + 270 * len(isos) + 40
     s = Sch(1240, H, head("isolation", "isolated 3.3 V supply and SPI across the isolation barrier"),
-            "ISOW7741: 4 data channels and a 0.65 W DC-DC converter in one package; ISO6740: four more chip selects")
+            "ISOW7741: 4 data channels and a 0.55 W DC-DC converter in one package; ISO6740: four more chip selects")
     bx0, bx1 = 600, 640
     s.barrier(bx0, bx1, 130, H - 40, "ISOLATION BARRIER  (5 kVrms parts, 4.5 mm copper-free strip on the board)")
     s.text(300, 150, "Pico side: GND, +3V3, +5V", 13, INK, "middle", "bold")

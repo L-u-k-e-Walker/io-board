@@ -2,10 +2,12 @@
 
     python -m unittest host/test_sim.py -v        (needs pyserial; Linux/macOS)
 
-The second test class builds a different board (4 of each, no ALERT pins) from the design model
+The second test class builds rev B's board (8 of each, with ALERT lines) from the design model
 and runs the same firmware on it, to show the firmware follows board.toml through pinmap.py.
 """
 import csv
+import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -72,10 +74,19 @@ class BoardTest(unittest.TestCase):
         self.assertAlmostEqual(r["V"][0], sim.CLAMP_V * (15000 + 4990) / 4990, delta=0.01)
         self.w.voltage_v[0] = 1.0
 
+    def read_tc(self):
+        """READ TC once every converter is past its first conversion after a (re)start."""
+        deadline = time.monotonic() + 2
+        while True:
+            r = self.b.read("TC")
+            if not any("STARTING" in f for f in r["TCF"]) or time.monotonic() > deadline:
+                return r
+            time.sleep(0.05)
+
     def test_thermocouples(self):
         self.w.tc_c[:] = [-40.0 + 150.0 * i for i in range(len(self.w.tc_c))]
         self.w.cj_c = 23.5
-        r = self.b.read("TC")
+        r = self.read_tc()
         for want, got in zip(self.w.tc_c, r["TC"]):
             self.assertAlmostEqual(got, want, delta=0.01)
         self.assertTrue(all(abs(c - 23.5) < 0.02 for c in r["CJ"]))
@@ -83,7 +94,7 @@ class BoardTest(unittest.TestCase):
 
     def test_open_thermocouple(self):
         self.w.tc_open.add(2)
-        r = self.b.read("TC")
+        r = self.read_tc()
         self.assertIsNone(r["TC"][1])
         self.assertIn("OPEN", r["TCF"][1])
         self.assertIsNotNone(r["TC"][0])
@@ -92,10 +103,45 @@ class BoardTest(unittest.TestCase):
         if len(self.w.tc_c) < 2:
             self.skipTest("needs two thermocouple inputs")
         self.w.tc_dead.add(2)                                # e.g. no 24 V: isolated side is off
-        r = self.b.read("TC")
+        r = self.read_tc()
         self.assertIsNone(r["TC"][1])
         self.assertEqual(r["TCF"][1], ["NO_RESPONSE"])
         self.assertIsNotNone(r["TC"][0])
+
+    def test_thermocouple_power_cycle(self):
+        # The 24 V goes off and on while USB keeps the Pico running: every converter comes back
+        # with its power-on settings, which stop conversions. The firmware sets them up again.
+        self.b.tc_type("J")
+        self.read_tc()
+        for chip in self.w.tcs.values():
+            chip.power_on_reset()
+        r = self.b.read("TC")
+        self.assertTrue(all(f == ["STARTING"] for f in r["TCF"]), r["TCF"])
+        for chip in self.w.tcs.values():
+            self.assertEqual(chip.regs[0] & 0x80, 0x80)       # automatic conversion again
+            self.assertEqual(chip.regs[1] & 0x0F, 2)          # and still type J
+        r = self.read_tc()
+        for want, got in zip(self.w.tc_c, r["TC"]):
+            self.assertAlmostEqual(got, want, delta=0.01)
+        self.b.tc_type("K")
+
+    def test_thermocouple_after_tick_wrap(self):
+        # MicroPython's ms tick counter wraps every 2**30 ms, and ticks_diff is only valid within
+        # half that (about 6 days). A converter started that long ago must not read STARTING again.
+        tc = self.sim.board.tc[0]
+        fw = type(tc).read.__globals__                       # the driver module's namespace
+        period, half = 1 << 30, 1 << 29
+        now = [0]
+        saved = fw["ticks_ms"], fw["ticks_diff"]
+        fw["ticks_ms"] = lambda: now[0]
+        fw["ticks_diff"] = lambda a, b: ((a - b + half) & (period - 1)) - half   # MicroPython's
+        try:
+            tc.configure()
+            self.assertEqual(tc.read()[2], ["STARTING"])
+            now[0] = half + 1000                              # ticks_diff now comes out negative
+            self.assertNotIn("STARTING", tc.read()[2])
+        finally:
+            fw["ticks_ms"], fw["ticks_diff"] = saved
 
     def test_calibration(self):
         if not self.w.current_ma:
@@ -143,6 +189,54 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.w.outputs()[0], 0)
         r = self.b.read()
         self.assertEqual(r["OUT"][0], 0)
+
+    def test_loop_exit_switches_outputs_off(self):
+        # Ctrl-C (as mpremote sends) or an error ends the command loop, and the watchdog with it:
+        # the outputs must not stay as they were.
+        self.b.out(1, True)
+        self.assertEqual(self.w.outputs()[0], 1)
+        rfd, wfd = os.pipe()
+        os.write(wfd, b"PING\n")
+
+        class CtrlC:
+            def fileno(self):
+                return rfd
+
+            def readline(self):
+                raise KeyboardInterrupt
+        try:
+            with self.assertRaises(KeyboardInterrupt):
+                self.sim.fw.Loop(self.sim.board).run(CtrlC())
+        finally:
+            os.close(rfd)
+            os.close(wfd)
+        self.assertEqual(self.w.outputs(), [0] * len(self.w.pm.OUT_DRV))
+        self.assertEqual(self.b.read()["EN"], 0)
+
+    def test_stream_survives_an_error(self):
+        board, calls = self.sim.board, []
+        real = board.read_all
+
+        def flaky():
+            calls.append(1)
+            if len(calls) == 1:
+                raise MemoryError("simulated")
+            return real()
+        board.read_all = flaky
+        got = []
+        try:
+            self.b.command("STREAM 100")
+            for line in self.b._lines(time.monotonic() + 1.5):
+                if '"stream"' in line:
+                    got.append(json.loads(line))
+                if len(got) >= 3:
+                    break
+        finally:
+            self.b.command("STOP")
+            del board.read_all
+        self.assertEqual(len(got), 3)
+        self.assertEqual((got[0]["ok"], got[0]["error"]), (False, "simulated"))
+        self.assertTrue(all(r["ok"] for r in got[1:]))
 
     def test_stream(self):
         self.b.command("STREAM 100")

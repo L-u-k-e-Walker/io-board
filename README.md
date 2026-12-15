@@ -20,7 +20,7 @@ or lab experiment without a PLC.
 | **Thermocouple inputs** | 2, any type (B, E, J, K, N, R, S, T), on a galvanically isolated section. MAX31856 converters with cold-junction compensation, open-circuit detection and ±45 V input protection |
 | **Outputs** | 8 × 24 V DC low-side switches, 2 A each (8 A total), with a flyback diode and LED on each |
 | **Controller** | Raspberry Pi Pico (RP2040) over USB, 16 of 26 GPIO in use. MicroPython firmware and PC tools included |
-| **Power** | one 24 V DC supply: 10 A fuse, surge clamp, reverse-polarity protection, on-board 5 V and isolated 3.3 V |
+| **Power** | one 24 V DC supply: 10 A fuse, surge clamp, on-board 5 V and isolated 3.3 V |
 | **Size** | 184 × 124 mm (7.24" × 4.88"), 4 layers, 4 × M3 mounting holes, 5.08 mm screw terminals |
 | **Channel counts** | set in one file, [`board.toml`](board.toml). The schematic, board, firmware pin map and pictures are all generated from it |
 
@@ -101,7 +101,7 @@ transmitters without modification. Only the thermocouple section is isolated (se
 | **V1-V2** (top, right of I2) | **GND**, **SIG**, **+24V** | 3-wire 0-10 V sensor: supply to **+24V**, 0 V / common to **GND**, output to **SIG** |
 | **TC1-TC2** (bottom left, isolated) | **−**, **+** | thermocouple. In the US colour code the − leg is red; in the IEC code it is white |
 | **OUT1-OUT8** (bottom) | **+24V**, **SW** | 24 V DC load between the two screws |
-| **24V IN** (bottom right) | **+24V**, **GND** | 24 V DC supply, rated for the total load plus 1.5 A |
+| **24V IN** (bottom right) | **+24V**, **GND** | 24 V DC supply, rated for the total load plus 0.5 A |
 | **USB** (Pico, right edge) | | PC |
 
 The board supplies the loop and sensor power, so don't add a separate supply for them.
@@ -382,9 +382,9 @@ station or reflow oven.
 - **Only the thermocouples are isolated.** The isolated section breaks ground loops, so a thermocouple welded to a grounded pipe or touching a heater doesn't upset the other readings. The isolator chips are rated 5 kV rms, but the board's 4 mm barrier is functional isolation, not a safety barrier.
 - **The thermocouples share one isolated ground.** They are isolated from the rest of the board, not from each other. Several grounded-junction probes are fine if they touch the same metal. If they sit at different voltages, use insulated-junction probes.
 - **Everything else shares one ground.** The USB ground, the 24 V supply's 0 V and every 4-20 mA and 0-10 V return are the same node. If the PC and the 24 V supply are earthed at different points, use a USB isolator.
-- **24 V DC only.** The surge clamp starts conducting around 31 V. A reversed supply is caught by the clamp and blows the 10 A fuse, which is replaceable.
-- **Outputs fail off.** They stay off at power-up, when the enable line is high, and when the Pico is reset or unprogrammed. If a PC script switches outputs, set the firmware watchdog. Don't rely on this board for safety interlocks.
-- **Current limits:** 2 A per output and 8 A in total. Each 0-10 V sensor supply is fused at 100 mA. Size the 24 V supply for your loads plus about 1.5 A.
+- **24 V DC only, and check the polarity.** The surge clamp starts conducting around 31 V. A reversed supply flows through the clamp, which holds the board near −1 V, but it blows the 10 A fuse (replaceable) only if the supply can deliver well over 10 A. A typical current-limited supply of a few amps keeps pushing its full current through the clamp, which heats up, so switch a reversed supply off at once. The board has no other reverse-polarity protection.
+- **Outputs fail off.** They stay off at power-up, when the enable line is high, when the Pico is reset or unprogrammed, and when the firmware stops (for example on Ctrl-C from `mpremote`). If a PC script switches outputs, set the firmware watchdog. Don't rely on this board for safety interlocks.
+- **Current limits:** 2 A per output and 8 A in total. Each 0-10 V sensor supply is fused at 100 mA. Size the 24 V supply for your loads plus about 0.5 A (the two sensor supplies, the two loops and the board itself).
 - **Thermocouple accuracy** depends mostly on the thermocouple. The converter's cold junction is within ±0.7 °C from −20 to +85 °C, and its voltage measurement within ±0.15 %; standard type K wire alone is ±2.2 °C. Keep the board away from heat sources and draughts so the terminals and the converters stay at the same temperature. [docs/thermocouples.md](docs/thermocouples.md) has the details.
 - **A shorted loop runs warm.** A sustained short puts about 0.7 W into that channel's current limiter. That is within its rating up to about 55 °C ambient, and the limiter reduces its own current as it heats.
 

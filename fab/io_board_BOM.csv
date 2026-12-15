@@ -32,6 +32,6 @@ R601 R602 R621 R701,4,10k,Yageo,RC0603FR-0710KL,R_0603_1608Metric,Res 10k 1% 060
 U1,1,Raspberry Pi Pico,Raspberry Pi,SC0915,RPi_Pico_THT,RP2040 module; solder castellations to pads (or use 2x 1x20 sockets)
 U301 U302,2,MAX31856,Analog Devices,MAX31856MUD+T,TSSOP-14_4.4x5mm_P0.65mm,"Thermocouple-to-digital converter, all types, cold-junction comp., SPI"
 U501 U502,2,ADS1115IDGS,Texas Instruments,ADS1115IDGSR,MSOP-10_3x3mm_P0.5mm,16-bit 4-ch I2C ADC
-U601,1,ISOW7741,Texas Instruments,ISOW7741DFMR,SOIC-20W_7.5x12.8mm_P1.27mm,"Quad isolator 3/1 with integrated 0.65 W DC-DC, 5 kVrms"
+U601,1,ISOW7741,Texas Instruments,ISOW7741DFMR,SOIC-20W_7.5x12.8mm_P1.27mm,"Quad isolator 3/1 with integrated 0.55 W DC-DC, 5 kVrms"
 U602,1,ISO6740,Texas Instruments,ISO6740DWR,SOIC-16W_7.5x10.3mm_P1.27mm,"Quad digital isolator 4/0, 5 kVrms"
 U701,1,74HCT541,Texas Instruments,SN74HCT541DWR,SOIC-20W_7.5x12.8mm_P1.27mm,"Octal buffer, 3.3V->5V gate drive"
